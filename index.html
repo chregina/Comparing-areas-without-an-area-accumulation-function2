@@ -1,0 +1,2175 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>השוואת שטחים ללא פונקציה צוברת שטח — מדריך אינפוגרפי לבגרות</title>
+
+    <!-- טעינת גופן עברי נקי וקריא -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- טעינת Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        if (typeof tailwind !== 'undefined') {
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ['Heebo', 'system-ui', '-apple-system', 'sans-serif'],
+                        },
+                        colors: {
+                            cream: '#FAF7F2',
+                            ink: '#1C1917',
+                            terracotta: {
+                                50: '#FFF7ED',
+                                100: '#FFEDD5',
+                                200: '#FED7AA',
+                                600: '#EA580C',
+                                700: '#C2410C',
+                                800: '#9A3412',
+                            },
+                            indigomath: {
+                                50: '#EEF2FF',
+                                100: '#E0E7FF',
+                                200: '#C7D2FE',
+                                600: '#4F46E5',
+                                700: '#4338CA',
+                                800: '#3730A3',
+                            },
+                            tealmath: {
+                                50: '#F0FDFA',
+                                100: '#CCFBF1',
+                                200: '#99F6E4',
+                                600: '#0D9488',
+                                700: '#0F766E',
+                                800: '#115E59',
+                            },
+                            rosemath: {
+                                50: '#FFF1F2',
+                                100: '#FFE4E6',
+                                200: '#FECDD3',
+                                600: '#E11D48',
+                                700: '#BE123C',
+                                800: '#9F1239',
+                            }
+                        }
+                    }
+                }
+            };
+        }
+    </script>
+
+    <style>
+        /* בידוד כיוון משמאל לימין לכל ביטוי מתמטי כדי למנוע היפוך סימנים בעברית */
+        .math {
+            direction: ltr;
+            unicode-bidi: isolate;
+            font-family: 'Times New Roman', Georgia, serif;
+            font-style: italic;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+            white-space: nowrap;
+        }
+
+        /* הדגשה גרפית לסימן הנגזרת כדי שלא יתמזג עם האות הנטויה */
+        .math-prime {
+            font-style: normal;
+            font-weight: 900;
+            display: inline-block;
+            transform: translateY(-0.04em);
+            padding: 0 0.04em;
+        }
+
+        /* כפיית כיוון LTR בתוך תרשימי SVG למניעת חיתוך תוויות בדף RTL */
+        svg text,
+        svg tspan {
+            direction: ltr;
+            unicode-bidi: isolate;
+        }
+
+        /* הדגשה מונפשת לכרטיס שיטה בעת קפיצה */
+        @keyframes cardPulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(194, 65, 12, 0.45);
+                transform: scale(1);
+            }
+            40% {
+                box-shadow: 0 0 0 12px rgba(194, 65, 12, 0);
+                transform: scale(1.008);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(194, 65, 12, 0);
+                transform: scale(1);
+            }
+        }
+
+        .highlight-card {
+            animation: cardPulse 1.15s ease-out;
+        }
+        /* עיצוב מחוון (Range Slider) — תמיד משמאל לימין כך שהזזה ימינה מגדילה את הפרמטר */
+        input[type="range"].math-slider {
+            direction: ltr;
+            -webkit-appearance: none;
+            appearance: none;
+            height: 8px;
+            border-radius: 9999px;
+            background: #FED7AA;
+            outline: none;
+        }
+
+        /* התאמה להדפסה ושמירה נקייה ל-PDF */
+        @page {
+            size: A4 landscape;
+            margin: 8mm;
+        }
+
+        @media print {
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            html, body {
+                background: #FFFFFF !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                height: auto !important;
+                overflow: visible !important;
+                zoom: 0.78;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .max-w-\[1600px\] {
+                max-width: 100% !important;
+                padding: 0 !important;
+            }
+            header, article, footer {
+                break-inside: avoid;
+                page-break-inside: avoid;
+                box-shadow: none !important;
+            }
+            section {
+                box-shadow: none !important;
+            }
+            .overflow-hidden {
+                overflow: visible !important;
+            }
+            svg {
+                max-width: 100% !important;
+                height: auto !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-cream text-ink font-sans antialiased selection:bg-amber-200 selection:text-ink">
+
+    <!-- מעטפת ראשית רחבה ומאוזנת -->
+    <div class="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-10 space-y-10">
+
+        <!-- כותרת ראשית (Hero) -->
+        <header class="relative overflow-hidden rounded-3xl bg-white border border-stone-200/90 shadow-sm p-6 sm:p-9 lg:p-11">
+            <!-- אלמנט דקורטיבי עדין ברקע -->
+            <div class="pointer-events-none absolute -top-20 -left-20 w-72 h-72 rounded-full bg-amber-100/50 blur-3xl"></div>
+            <div class="pointer-events-none absolute -bottom-24 -right-16 w-80 h-80 rounded-full bg-indigomath-100/40 blur-3xl"></div>
+
+            <div class="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+                <div class="max-w-5xl space-y-3">
+                    <div class="inline-flex flex-wrap items-center gap-2">
+                        <span class="px-3 py-1 rounded-full bg-terracotta-100 text-terracotta-800 font-bold text-xs sm:text-sm">בגרות במתמטיקה · 5 יח״ל</span>
+                        <span class="px-3 py-1 rounded-full bg-stone-100 text-stone-700 font-semibold text-xs sm:text-sm">חדו״א · אינטגרלים</span>
+                        <span class="px-3 py-1 rounded-full bg-indigomath-100 text-indigomath-800 font-bold text-xs sm:text-sm">מתעדכן בכל לחיצה</span>
+                    </div>
+                    <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-ink leading-tight">
+                        השוואת שטחים <span class="text-terracotta-700">ללא פונקציה צוברת שטח</span>
+                    </h1>
+                    <p class="text-base sm:text-lg lg:text-xl text-stone-600 leading-relaxed">
+                        עקבו אחר אלגוריתם 5 השלבים, לחצו על כל שלב לקבלת נימוק בגרות מדויק והמחשה גרפית, ותרגלו בסימולטורים האינטראקטיביים.
+                    </p>
+                </div>
+
+                <div class="no-print flex flex-wrap items-center gap-3 shrink-0">
+                    <button id="btn-print" type="button"
+                        class="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-stone-900 hover:bg-stone-800 text-white font-bold text-sm sm:text-base shadow-sm transition active:scale-95">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/>
+                        </svg>
+                        <span>הדפסה / שמירה ל-PDF</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- חלק 1: אלגוריתם עבודה לבגרות (5 שלבים + הצעה לניסוח נימוק בבגרות) -->
+        <section aria-labelledby="flow-heading" class="rounded-3xl bg-white border border-stone-200/90 shadow-sm p-5 sm:p-8 space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="flow-heading" class="text-xl sm:text-2xl font-extrabold text-ink flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-xl bg-terracotta-700 text-white inline-flex items-center justify-center text-base font-black">5</span>
+                    <span>אלגוריתם עבודה לבגרות — באיזו שיטה לבחור?</span>
+                </h2>
+                <span class="text-xs sm:text-sm font-semibold text-stone-500">לחצו על כל שלב להצגת הצעה לניסוח ושרטוט מתאים</span>
+            </div>
+
+            <!-- רשת 5 השלבים -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+                <!-- שלב 1 -->
+                <button type="button" data-target="method-1"
+                    data-phrase-tpl="tpl-phrase-method-1"
+                    class="flow-node text-right p-4 rounded-2xl border-2 border-terracotta-100 bg-terracotta-50/50 hover:bg-terracotta-100/60 transition flex flex-col justify-start gap-3 group">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-extrabold px-2.5 py-0.5 rounded-md bg-terracotta-700 text-white">שלב 1</span>
+                        <span class="text-terracotta-700 font-bold text-xl group-hover:-translate-x-1 transition">←</span>
+                    </div>
+                    <div>
+                        <div class="font-extrabold text-terracotta-700 text-base sm:text-lg leading-snug">
+                            השטח הוא תחת גרף הנגזרת <span class="math">f <span class="math-prime">′</span> (x)</span>?
+                        </div>
+                    </div>
+                </button>
+
+                <!-- שלב 2 (מחולק ל-2א׳ ו-2ב׳) -->
+                <button type="button" data-target="method-2" data-split="step2"
+                    class="flow-node text-right p-4 rounded-2xl border-2 border-indigomath-100 bg-indigomath-50/50 hover:bg-indigomath-100/60 transition flex flex-col justify-between gap-3 group">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-extrabold px-2.5 py-0.5 rounded-md bg-indigomath-700 text-white">שלב 2</span>
+                        <span class="text-indigomath-700 font-bold text-xl group-hover:-translate-x-1 transition">←</span>
+                    </div>
+                    <div>
+                        <div class="font-extrabold text-indigomath-700 text-base sm:text-lg leading-snug">
+                            יש סימטריה בגרף?
+                        </div>
+                        <ul class="text-base sm:text-lg text-stone-700 mt-1.5 space-y-1 leading-snug">
+                            <li>
+                                <strong class="text-indigomath-700">2א׳:</strong> סימטריה סביב <span class="math">x = k</span>
+                                <span class="block">(כולל זוגיות)</span>
+                            </li>
+                            <li><strong class="text-rosemath-700">2ב׳:</strong> פונקציה אי-זוגית</li>
+                        </ul>
+                    </div>
+                </button>
+
+                <!-- שלב 3 (מחולק ל-3א׳ ו-3ב׳) -->
+                <button type="button" data-target="method-3" data-split="step3"
+                    class="flow-node text-right p-4 rounded-2xl border-2 border-tealmath-100 bg-tealmath-50/50 hover:bg-tealmath-100/60 transition flex flex-col justify-between gap-3 group">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-extrabold px-2.5 py-0.5 rounded-md bg-tealmath-700 text-white">שלב 3</span>
+                        <span class="text-tealmath-700 font-bold text-xl group-hover:-translate-x-1 transition">←</span>
+                    </div>
+                    <div>
+                        <div class="font-extrabold text-tealmath-700 text-base sm:text-lg leading-snug">
+                            אפשר להשוות גבהים?
+                        </div>
+                        <ul class="text-base sm:text-lg text-stone-700 mt-1.5 space-y-1 leading-snug">
+                            <li><strong class="text-tealmath-700">3א׳:</strong> השוואת פונקציות באותו קטע</li>
+                            <li><strong class="text-terracotta-700">3ב׳:</strong> מונוטוניות בקטעים שווי-אורך</li>
+                        </ul>
+                    </div>
+                </button>
+
+                <!-- שלב 4 (מחולק ל-4א׳ ו-4ב׳) -->
+                <button type="button" data-target="method-4" data-split="step4"
+                    class="flow-node text-right p-4 rounded-2xl border-2 border-amber-200 bg-amber-50/60 hover:bg-amber-100/60 transition flex flex-col justify-start gap-3 group">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-extrabold px-2.5 py-0.5 rounded-md bg-amber-700 text-white">שלב 4</span>
+                        <span class="text-amber-700 font-bold text-xl group-hover:-translate-x-1 transition">←</span>
+                    </div>
+                    <div>
+                        <div class="font-extrabold text-amber-700 text-base sm:text-lg leading-snug">
+                            הגרף קעור מעלה או מטה?
+                        </div>
+                        <ul class="text-base sm:text-lg text-stone-700 mt-1.5 space-y-1 leading-snug">
+                            <li><strong class="text-amber-700">4א׳:</strong> קעורה מעלה (<span class="math">f <span class="math-prime">″</span> (x) &gt; 0</span>)</li>
+                            <li><strong class="text-tealmath-700">4ב׳:</strong> קעורה מטה (<span class="math">f <span class="math-prime">″</span> (x) &lt; 0</span>)</li>
+                        </ul>
+                    </div>
+                </button>
+
+                <!-- שלב 5 -->
+                <button type="button" data-target="method-5"
+                    data-phrase-tpl="tpl-phrase-method-5"
+                    class="flow-node text-right p-4 rounded-2xl border-2 border-rosemath-100 bg-rosemath-50/50 hover:bg-rosemath-100/60 transition flex flex-col justify-start gap-3 group">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-extrabold px-2.5 py-0.5 rounded-md bg-rosemath-700 text-white">שלב 5</span>
+                        <span class="text-rosemath-700 font-bold text-xl group-hover:-translate-x-1 transition">←</span>
+                    </div>
+                    <div>
+                        <div class="font-extrabold text-rosemath-700 text-base sm:text-lg leading-snug">
+                            שטח מעל ומתחת לציר <span class="math">x</span>?
+                        </div>
+                    </div>
+                </button>
+            </div>
+
+            <!-- מלבן גדול ובהיר: הצעה לניסוח נימוק בבגרות (מופיע רק לאחר לחיצה על שלב) -->
+            <div id="phrase-box" class="rounded-3xl bg-gradient-to-br from-amber-50/90 via-stone-50 to-orange-50/80 border-2 border-amber-200/90 shadow-inner p-6 sm:p-8 lg:p-10 min-h-[220px] flex flex-col justify-center gap-5 transition-all">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200/80 pb-4">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-amber-200/80 text-amber-900 font-black text-lg">✎</span>
+                        <h3 class="text-lg sm:text-xl font-extrabold text-stone-800">
+                            הצעה לניסוח נימוק בבגרות <span class="font-semibold text-stone-500 text-base sm:text-lg">(הקליקו על כל שלב למעלה להחלפה):</span>
+                        </h3>
+                    </div>
+                    <span id="phrase-step-badge" class="hidden px-3.5 py-1 rounded-full bg-terracotta-700 text-white font-extrabold text-sm shadow-sm"></span>
+                </div>
+
+                <!-- הודעת המתנה לפני בחירת שלב -->
+                <div id="phrase-placeholder" class="py-6 text-center space-y-2">
+                    <p class="text-lg sm:text-xl font-bold text-stone-600">
+                        בחרו אחד מ-5 השלבים למעלה כדי להציג כאן את הצעת הניסוח לבגרות ואת השרטוט המתאים.
+                    </p>
+                    <p class="text-sm sm:text-base text-stone-500">
+                        בכל לחיצה יוצגו הנימוק המדויק, איור המחשה וכפתור קפיצה ישיר להסבר המלא של השיטה.
+                    </p>
+                </div>
+
+                <!-- תצוגה רגילה (שלבים 1, 5) -->
+                <div id="phrase-content" class="hidden flex-col lg:flex-row items-stretch lg:items-center gap-6">
+                    <!-- שרטוט מתאים לשלב הנבחר -->
+                    <div id="phrase-diagram-wrap" class="w-full lg:w-80 xl:w-96 shrink-0 rounded-2xl bg-white border-2 border-terracotta-200 p-3 shadow-md transition-colors">
+                        <div id="phrase-diagram-title" class="text-xs font-extrabold text-terracotta-700 mb-2 text-center"></div>
+                        <div id="phrase-diagram" class="w-full"></div>
+                    </div>
+
+                    <!-- טקסט ההצעה וכפתור קפיצה -->
+                    <div class="flex-1 flex flex-col justify-between gap-5">
+                        <p id="phrase-text" class="text-base sm:text-lg lg:text-xl font-semibold leading-relaxed text-ink"></p>
+                        <div class="no-print flex justify-end">
+                            <button id="btn-jump-method" type="button"
+                                class="shrink-0 px-6 py-3 rounded-2xl bg-terracotta-700 hover:bg-terracotta-800 text-white font-extrabold text-base shadow-md transition active:scale-95">
+                                קפוץ להסבר השיטה ↓
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- תצוגה מפוצלת לשלב 2: 2א׳ (סימטריה סביב x=k כולל זוגיות) מול 2ב׳ (פונקציה אי-זוגית) -->
+                <div id="phrase-content-split-2" class="hidden grid-cols-1 xl:grid-cols-2 gap-5">
+                    <!-- מקרה 2א׳: סימטריה סביב הישר x = k (כולל זוגית) -->
+                    <div class="rounded-2xl bg-white/95 border-2 border-indigomath-200 p-4 sm:p-5 shadow-md flex flex-col justify-between gap-4">
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                            <div class="w-full sm:w-64 shrink-0 rounded-xl bg-stone-50/90 border border-indigomath-100 p-2">
+                                <div id="phrase-diagram-2a" class="w-full"></div>
+                            </div>
+                            <div class="flex-1 space-y-2">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-md bg-indigomath-700 text-white font-extrabold text-xs sm:text-sm">מקרה 2א׳</span>
+                                    <span class="text-sm sm:text-base font-extrabold text-indigomath-700">סימטריה סביב <span class="math">x = k</span> (כולל זוגית)</span>
+                                </div>
+                                <p class="text-sm sm:text-base font-semibold leading-relaxed text-ink">
+                                    "הפונקציה חיובית ועולה, ושני הקטעים שווי-אורך (<span class="math">b − a = d − c</span>). מאחר שערכי הפונקציה בקטע הימני גדולים מערכיה בקטע השמאלי לכל <span class="math">x</span>, השטח בקטע הימני גדול מהשטח בקטע השמאלי: <span class="math text-terracotta-700">S₂ &gt; S₁</span>."
+                                </p>
+                            </div>
+                        </div>
+                        <div class="no-print flex justify-end">
+                            <button type="button" data-jump-m2-tab="even"
+                                class="btn-jump-m2 px-4 py-2 rounded-xl bg-indigomath-700 hover:bg-indigomath-800 text-white font-bold text-sm shadow-sm transition active:scale-95">
+                                קפוץ להסבר סימטריה וזוגיות ↓
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- מקרה 2ב׳: פונקציה אי-זוגית -->
+                    <div class="rounded-2xl bg-white/95 border-2 border-rosemath-200 p-4 sm:p-5 shadow-md flex flex-col justify-between gap-4">
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                            <div class="w-full sm:w-64 shrink-0 rounded-xl bg-stone-50/90 border border-rosemath-100 p-2">
+                                <div id="phrase-diagram-2b" class="w-full"></div>
+                            </div>
+                            <div class="flex-1 space-y-2">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-md bg-rosemath-700 text-white font-extrabold text-xs sm:text-sm">מקרה 2ב׳</span>
+                                    <span class="text-sm sm:text-base font-extrabold text-rosemath-700">פונקציה אי-זוגית (סימטריה ביחס לראשית)</span>
+                                </div>
+                                <p class="text-sm sm:text-base font-semibold leading-relaxed text-ink">
+                                    "הפונקציה אי-זוגית (<span class="math">f(−x) = −f(x)</span>), ולכן הגרף סימטרי ביחס לראשית הצירים. השטחים בקטעים הסימטריים <span class="math">[−a, 0]</span> ו-<span class="math">[0, a]</span> שווים בגודלם (<span class="math text-rosemath-700">S₁ = S₂</span>), ומאחר שהם נמצאים משני צידי ציר <span class="math">x</span>, האינטגרל המסוים בקטע <span class="math">[−a, a]</span> מתאפס."
+                                </p>
+                            </div>
+                        </div>
+                        <div class="no-print flex justify-end">
+                            <button type="button" data-jump-m2-tab="odd"
+                                class="btn-jump-m2 px-4 py-2 rounded-xl bg-rosemath-700 hover:bg-rosemath-800 text-white font-bold text-sm shadow-sm transition active:scale-95">
+                                קפוץ להסבר פונקציה אי-זוגית ↓
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- תצוגה מפוצלת לשלב 3: 3א׳ (השוואת פונקציות באותו קטע) מול 3ב׳ (פונקציה מונוטונית בקטעים שווי-אורך) -->
+                <div id="phrase-content-split-3" class="hidden grid-cols-1 xl:grid-cols-2 gap-5">
+                    <!-- מקרה 3א׳: השוואת פונקציות באותו קטע -->
+                    <div class="rounded-2xl bg-white/95 border-2 border-tealmath-200 p-4 sm:p-5 shadow-md flex flex-col justify-between gap-4">
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                            <div class="w-full sm:w-64 shrink-0 rounded-xl bg-stone-50/90 border border-tealmath-100 p-2">
+                                <div id="phrase-diagram-3a" class="w-full"></div>
+                            </div>
+                            <div class="flex-1 space-y-2">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-md bg-tealmath-700 text-white font-extrabold text-xs sm:text-sm">מקרה 3א׳</span>
+                                    <span class="text-sm sm:text-base font-extrabold text-tealmath-700">השוואת פונקציות באותו קטע</span>
+                                </div>
+                                <p class="text-sm sm:text-base font-semibold leading-relaxed text-ink">
+                                    "בקטע הנתון <span class="math">[a, b]</span> שתי הפונקציות חיוביות ומתקיים <span class="math">f(x) &gt; g(x)</span> לכל <span class="math">x</span> בקטע, ולכן השטח מתחת לגרף <span class="math">f(x)</span> גדול מהשטח מתחת לגרף <span class="math">g(x)</span>: <span class="math text-tealmath-700">S(f) &gt; S(g)</span>."
+                                </p>
+                            </div>
+                        </div>
+                        <div class="no-print flex justify-end">
+                            <button type="button" data-jump-m3-tab="above"
+                                class="btn-jump-m3 px-4 py-2 rounded-xl bg-tealmath-700 hover:bg-tealmath-800 text-white font-bold text-sm shadow-sm transition active:scale-95">
+                                קפוץ להסבר השוואת פונקציות ↓
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- מקרה 3ב׳: מונוטוניות בקטעים שווי-אורך -->
+                    <div class="rounded-2xl bg-white/95 border-2 border-terracotta-200 p-4 sm:p-5 shadow-md flex flex-col justify-between gap-4">
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                            <div class="w-full sm:w-64 shrink-0 rounded-xl bg-stone-50/90 border border-terracotta-100 p-2">
+                                <div id="phrase-diagram-3b" class="w-full"></div>
+                            </div>
+                            <div class="flex-1 space-y-2">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-md bg-terracotta-700 text-white font-extrabold text-xs sm:text-sm">מקרה 3ב׳</span>
+                                    <span class="text-sm sm:text-base font-extrabold text-terracotta-700">מונוטוניות בקטעים שווי-אורך</span>
+                                </div>
+                                <p class="text-sm sm:text-base font-semibold leading-relaxed text-ink">
+                                    "הפונקציה חיובית ועולה, ושני הקטעים שווי-אורך. מאחר שערכי הפונקציה בקטע הימני גדולים מערכיה בקטע השמאלי, נובע ש-<span class="math text-terracotta-700">S₂ &gt; S₁</span>."
+                                </p>
+                            </div>
+                        </div>
+                        <div class="no-print flex justify-end">
+                            <button type="button" data-jump-m3-tab="mono"
+                                class="btn-jump-m3 px-4 py-2 rounded-xl bg-terracotta-700 hover:bg-terracotta-800 text-white font-bold text-sm shadow-sm transition active:scale-95">
+                                קפוץ להסבר קטעים שווי-אורך ↓
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- תצוגה מפוצלת לשלב 4: 4א׳ (קעורה כלפי מעלה) מול 4ב׳ (קעורה כלפי מטה) -->
+                <div id="phrase-content-split-4" class="hidden grid-cols-1 xl:grid-cols-2 gap-5">
+                    <!-- מקרה 4א׳: קעורה כלפי מעלה -->
+                    <div class="rounded-2xl bg-white/95 border-2 border-amber-200 p-4 sm:p-5 shadow-md flex flex-col justify-between gap-4">
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                            <div class="w-full sm:w-64 shrink-0 rounded-xl bg-stone-50/90 border border-amber-100 p-2">
+                                <div id="phrase-diagram-4a" class="w-full"></div>
+                            </div>
+                            <div class="flex-1 space-y-2">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-md bg-amber-700 text-white font-extrabold text-xs sm:text-sm">מקרה 4א׳</span>
+                                    <span class="text-sm sm:text-base font-extrabold text-amber-800">קעורה כלפי מעלה (<span class="math">f <span class="math-prime">″</span> (x) &gt; 0</span>)</span>
+                                </div>
+                                <p class="text-sm sm:text-base font-semibold leading-relaxed text-ink">
+                                    "בקטע הנתון מתקיים <span class="math">f <span class="math-prime">″</span> (x) &gt; 0</span>, לכן הפונקציה קעורה כלפי מעלה וגרף הפונקציה נמצא מתחת למיתר המחבר את הקצוות. מכאן שהשטח תחת הגרף קטן משטח הטרפז החוסם."
+                                </p>
+                            </div>
+                        </div>
+                        <div class="no-print flex justify-end">
+                            <button type="button" data-jump-m4-tab="up"
+                                class="btn-jump-m4 px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-bold text-sm shadow-sm transition active:scale-95">
+                                קפוץ להסבר קעורה מעלה ↓
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- מקרה 4ב׳: קעורה כלפי מטה -->
+                    <div class="rounded-2xl bg-white/95 border-2 border-tealmath-200 p-4 sm:p-5 shadow-md flex flex-col justify-between gap-4">
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                            <div class="w-full sm:w-64 shrink-0 rounded-xl bg-stone-50/90 border border-tealmath-100 p-2">
+                                <div id="phrase-diagram-4b" class="w-full"></div>
+                            </div>
+                            <div class="flex-1 space-y-2">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-md bg-tealmath-700 text-white font-extrabold text-xs sm:text-sm">מקרה 4ב׳</span>
+                                    <span class="text-sm sm:text-base font-extrabold text-tealmath-800">קעורה כלפי מטה (<span class="math">f <span class="math-prime">″</span> (x) &lt; 0</span>)</span>
+                                </div>
+                                <p class="text-sm sm:text-base font-semibold leading-relaxed text-ink">
+                                    "בקטע הנתון מתקיים <span class="math">f <span class="math-prime">″</span> (x) &lt; 0</span>, לכן הפונקציה קעורה כלפי מטה וגרף הפונקציה נמצא מעל המיתר המחבר את הקצוות. מכאן שהשטח תחת הגרף גדול משטח הטרפז החסום."
+                                </p>
+                            </div>
+                        </div>
+                        <div class="no-print flex justify-end">
+                            <button type="button" data-jump-m4-tab="down"
+                                class="btn-jump-m4 px-4 py-2 rounded-xl bg-tealmath-700 hover:bg-tealmath-800 text-white font-bold text-sm shadow-sm transition active:scale-95">
+                                קפוץ להסבר קעורה מטה ↓
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- חלק 2: 5 השיטות המרכזיות (מותאמות לסדר 5 השלבים, אחת מתחת לשנייה לפי המספר) -->
+        <main class="space-y-8">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+                <h2 class="text-2xl sm:text-3xl font-black text-ink">ארגז הכלים המלא — 5 השיטות להשוואת שטחים</h2>
+                <span class="text-sm sm:text-base text-stone-500 font-medium">מסומן בהתאם לשלבים 1–5 · כולל סימולטורים והמחשות חזותיות</span>
+            </div>
+
+            <div class="space-y-8">
+
+                <!-- שיטה 1 (תואמת שלב 1): קשר בין גרף הנגזרת f'(x) לבין f(x) + סימולטור אינטראקטיבי -->
+                <article id="method-1" class="rounded-3xl bg-white border-2 border-terracotta-200/80 shadow-sm overflow-hidden">
+                    <div class="bg-terracotta-50/70 border-b border-terracotta-100 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <span class="px-3 py-1 rounded-xl bg-terracotta-700 text-white font-black text-sm">שיטה 1</span>
+                            <h3 class="text-xl sm:text-2xl font-black text-terracotta-800">
+                                המשפט היסודי: השטח תחת <span class="math">f <span class="math-prime">′</span> (x)</span> הוא הפרש ערכי ה-<span class="math">f(x)</span> בקצוות
+                            </h3>
+                        </div>
+                        <span class="text-xs sm:text-sm font-bold text-terracotta-700 bg-white px-3 py-1 rounded-full border border-terracotta-200">תואם שלב 1 · הנפוצה ביותר בבגרות</span>
+                    </div>
+
+                    <div class="p-6 sm:p-8 grid grid-cols-1 xl:grid-cols-12 gap-8 items-center">
+                        <!-- הסבר מתמטי בשורות נפרדות -->
+                        <div class="xl:col-span-5 space-y-5">
+                            <div class="space-y-2 text-base sm:text-lg text-stone-700 leading-relaxed">
+                                <p>כאשר נתון גרף הנגזרת <span class="math">f <span class="math-prime">′</span> (x)</span>, אין צורך לחשב את האינטגרל המסובך בפועל.</p>
+                                <p>מתרגמים כל שטח הכלוא בין <span class="math">f <span class="math-prime">′</span> (x)</span> לציר <span class="math">x</span> להפרש ערכי הפונקציה <span class="math">f(x)</span> בקצוות.</p>
+                            </div>
+
+                            <div class="rounded-2xl bg-terracotta-50/70 border border-terracotta-200 p-4 space-y-2.5">
+                                <div class="text-sm font-extrabold text-terracotta-800">תרגום השטחים להפרשי ערכים (שורה לכל קשר):</div>
+                                <div class="space-y-2 text-base sm:text-lg text-ink">
+                                    <p>
+                                        שטח מעל ציר <span class="math">x</span> בקטע <span class="math">[a, b]</span>:
+                                        <span class="math text-terracotta-700 mr-1">S₁ = f(b) − f(a)</span>
+                                    </p>
+                                    <p>
+                                        שטח מתחת לציר <span class="math">x</span> בקטע <span class="math">[b, c]</span>:
+                                        <span class="math text-tealmath-700 mr-1">S₂ = f(b) − f(c)</span>
+                                    </p>
+                                </div>
+                                <div class="pt-2 border-t border-terracotta-200/80 space-y-1.5 text-sm sm:text-base font-bold text-stone-800">
+                                    <p>מסקנה: מאחר ש-<span class="math">f(b)</span> משותף לשניהם, השוואת <span class="math">S₁</span> מול <span class="math">S₂</span> שקולה להשוואת <span class="math">f(a)</span> מול <span class="math">f(c)</span>.</p>
+                                    <p>חיבור השטחים: <span class="math text-terracotta-800">S₁ + S₂ = f(c) − f(a) = (f(b) − f(a)) + (f(c) − f(b))</span></p>
+                                </div>
+                            </div>
+
+                            <!-- פקד סימולטור אינטראקטיבי -->
+                            <div class="no-print rounded-2xl bg-stone-50 border border-stone-200 p-4 space-y-3">
+                                <div class="flex items-center justify-between gap-2">
+                                    <label for="fc-slider" class="text-sm sm:text-base font-extrabold text-stone-800">
+                                        הזיזו את <span class="math text-tealmath-700">f(c)</span> ובדקו מה קורה לשטחים:
+                                    </label>
+                                    <span id="sim-result-badge" class="px-3 py-1 rounded-full bg-terracotta-700 text-white font-extrabold text-sm">
+                                        <span class="math">S₁ &gt; S₂</span>
+                                    </span>
+                                </div>
+                                <input id="fc-slider" type="range" dir="ltr" min="15" max="85" value="62" class="math-slider w-full">
+                                <div dir="ltr" class="flex justify-between text-xs sm:text-sm font-semibold text-stone-500">
+                                    <span><span class="math">f(c) &lt; f(a)</span> (שמאל)</span>
+                                    <span><span class="math">f(c) = f(a)</span> (שוויון)</span>
+                                    <span><span class="math">f(c) &gt; f(a)</span> (ימין)</span>
+                                </div>
+                                <p id="sim-explanation" class="text-sm sm:text-base font-semibold text-stone-700 pt-1"></p>
+                            </div>
+                        </div>
+
+                        <!-- תרשים כפול אינטראקטיבי (ללא חצים ירוק ואדום) -->
+                        <div class="xl:col-span-7 rounded-2xl bg-stone-50/80 border border-stone-200 p-4">
+                            <svg id="sim-svg" viewBox="0 0 560 320" dir="ltr" class="w-full h-auto" role="img" aria-label="סימולטור המשפט היסודי המחבר בין גרף הנגזרת לגרף הפונקציה">
+                                <defs>
+                                    <linearGradient id="sim-s1-grad" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stop-color="#EA580C" stop-opacity="0.38"/>
+                                        <stop offset="100%" stop-color="#EA580C" stop-opacity="0.10"/>
+                                    </linearGradient>
+                                    <linearGradient id="sim-s2-grad" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stop-color="#0D9488" stop-opacity="0.10"/>
+                                        <stop offset="100%" stop-color="#0D9488" stop-opacity="0.38"/>
+                                    </linearGradient>
+                                </defs>
+
+                                <!-- מסגרת גרף עליון: f ′ (x) -->
+                                <rect x="12" y="10" width="536" height="136" rx="14" fill="#FFFFFF" stroke="#E7E5E4" stroke-width="1.2"/>
+                                <!-- תווית f ′ (x) ברורה בצד שמאל -->
+                                <text x="26" y="34" text-anchor="start" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="18" fill="#C2410C">f ′ (x)</text>
+
+                                <!-- ציר x עליון -->
+                                <line x1="76" y1="84" x2="526" y2="84" stroke="#57534E" stroke-width="1.5"/>
+                                <polygon points="526,84 519,80 519,88" fill="#57534E"/>
+                                <text x="534" y="88" text-anchor="start" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="14" fill="#57534E">x</text>
+
+                                <!-- קווי יישור אנכיים בין שני הגרפים -->
+                                <line x1="120" y1="26" x2="120" y2="296" stroke="#D6D3D1" stroke-width="1.2" stroke-dasharray="4 4"/>
+                                <line x1="310" y1="26" x2="310" y2="296" stroke="#D6D3D1" stroke-width="1.2" stroke-dasharray="4 4"/>
+                                <line x1="470" y1="26" x2="470" y2="296" stroke="#D6D3D1" stroke-width="1.2" stroke-dasharray="4 4"/>
+
+                                <!-- שטחים בגרף הנגזרת (מתעדכנים דינמית) -->
+                                <path id="sim-s1-path" d="M 120 84 Q 215 20 310 84 Z" fill="url(#sim-s1-grad)"/>
+                                <path id="sim-s2-path" d="M 310 84 Q 390 124 470 84 Z" fill="url(#sim-s2-grad)"/>
+
+                                <!-- עקומת f ′ (x) -->
+                                <path id="sim-fprime-curve" d="M 96 100 Q 215 4 310 84 Q 390 132 492 70" fill="none" stroke="#9A3412" stroke-width="3" stroke-linecap="round"/>
+
+                                <!-- תוויות שטחים S1 ו-S2 -->
+                                <text x="215" y="66" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="19" fill="#C2410C">S₁</text>
+                                <text id="sim-s2-label" x="390" y="106" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="19" fill="#0F766E">S₂</text>
+
+                                <!-- נקודות a, b, c על ציר x עליון -->
+                                <circle cx="120" cy="84" r="3.5" fill="#1C1917"/>
+                                <circle cx="310" cy="84" r="3.5" fill="#1C1917"/>
+                                <circle cx="470" cy="84" r="3.5" fill="#1C1917"/>
+                                <text x="120" y="103" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="15" fill="#44403C">a</text>
+                                <text x="310" y="103" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="15" fill="#44403C">b</text>
+                                <text x="470" y="103" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="15" fill="#44403C">c</text>
+
+                                <!-- מסגרת גרף תחתון: f(x) -->
+                                <rect x="12" y="162" width="536" height="148" rx="14" fill="#FFFFFF" stroke="#E7E5E4" stroke-width="1.2"/>
+                                <!-- תווית f(x) ברורה בצד שמאל -->
+                                <text x="26" y="188" text-anchor="start" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="18" fill="#1C1917">f(x)</text>
+
+                                <!-- ציר x תחתון -->
+                                <line x1="76" y1="288" x2="526" y2="288" stroke="#57534E" stroke-width="1.5"/>
+                                <polygon points="526,288 519,284 519,292" fill="#57534E"/>
+                                <text x="534" y="292" text-anchor="start" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="14" fill="#57534E">x</text>
+
+                                <!-- קו ייחוס אופקי בגובה f(a) -->
+                                <line x1="90" y1="252" x2="500" y2="252" stroke="#9A3412" stroke-width="1.3" stroke-dasharray="5 4" opacity="0.65"/>
+
+                                <!-- עקומת f(x) (מתעדכנת דינמית לפי המחוון) -->
+                                <path id="sim-fx-curve" d="M 96 258 C 110 256, 114 252, 120 252 C 195 252, 240 184, 310 184 C 375 184, 415 230, 470 230 C 482 230, 492 226, 502 220" fill="none" stroke="#1C1917" stroke-width="3" stroke-linecap="round"/>
+
+                                <!-- נקודות a, b, c על גרף f(x) -->
+                                <circle cx="120" cy="252" r="5" fill="#C2410C"/>
+                                <circle cx="310" cy="184" r="5" fill="#1C1917"/>
+                                <circle id="sim-fc-dot" cx="470" cy="230" r="5.5" fill="#0F766E"/>
+
+                                <!-- תוויות ערכי הפונקציה -->
+                                <text x="108" y="244" text-anchor="end" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="14" fill="#C2410C">f(a)</text>
+                                <text x="310" y="175" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="14" fill="#1C1917">f(b)</text>
+                                <text id="sim-fc-label" x="482" y="234" text-anchor="start" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="14" fill="#0F766E">f(c)</text>
+
+                                <!-- תוויות a, b, c על ציר x תחתון -->
+                                <text x="120" y="304" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="14" fill="#44403C">a</text>
+                                <text x="310" y="304" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="14" fill="#44403C">b</text>
+                                <text x="470" y="304" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="14" fill="#44403C">c</text>
+                            </svg>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- שיטה 2 (תואמת שלב 2): סימטריה, זוגיות ואי-זוגיות -->
+                <article id="method-2" class="rounded-3xl bg-white border-2 border-indigomath-200/80 shadow-sm overflow-hidden flex flex-col">
+                    <div class="bg-indigomath-50/70 border-b border-indigomath-100 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <span class="px-3 py-1 rounded-xl bg-indigomath-700 text-white font-black text-sm">שיטה 2</span>
+                            <h3 class="text-xl font-black text-indigomath-800">סימטריה, זוגיות ואי-זוגיות</h3>
+                        </div>
+                        <span class="text-xs sm:text-sm font-bold text-indigomath-700 bg-white px-3 py-1 rounded-full border border-indigomath-200">
+                            2א׳ סימטריה וזוגיות · 2ב׳ אי-זוגיות
+                        </span>
+                    </div>
+
+                    <div class="p-6 space-y-5 flex-1 flex flex-col justify-between">
+                        <!-- תצוגה כפולה של שיטה 2: 2א׳ (סימטריה וזוגיות) בימין ו-2ב׳ (פונקציה אי-זוגית) בשמאל -->
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
+                            <!-- עמודה ימנית: מקרה 2א׳ — סימטריה סביב הישר x = k (כולל זוגית) -->
+                            <div class="rounded-2xl bg-indigomath-50/45 border border-indigomath-200/80 p-4 space-y-3 flex flex-col justify-between">
+                                <div class="space-y-2 text-base text-stone-700 leading-relaxed">
+                                    <div class="inline-block px-2.5 py-0.5 rounded-md bg-indigomath-700 text-white font-extrabold text-xs">
+                                        2א׳ — סימטריה סביב הישר <span class="math">x = k</span> (כולל זוגית)
+                                    </div>
+                                    <p>
+                                        אם <span class="math">f(k − t) = f(k + t)</span>, הגרף סימטרי ביחס לישר <span class="math">x = k</span> (ובפרט עבור <span class="math">k = 0</span> זוהי פונקציה זוגית <span class="math">f(−x) = f(x)</span>), ולכן השטחים משני צידי ציר הסימטריה שווים: <span class="math text-indigomath-700">S₁ = S₂</span>.
+                                    </p>
+                                </div>
+                                <div class="space-y-3">
+                                    <div class="no-print rounded-xl bg-white/90 border border-indigomath-200 p-3 space-y-1.5">
+                                        <div class="flex items-center justify-between text-xs sm:text-sm font-extrabold text-indigomath-800">
+                                            <label for="m2a-slider">שנו את מרחק הקטע <span class="math">a</span> מציר הסימטריה:</label>
+                                            <span id="m2a-badge" class="px-2.5 py-0.5 rounded-full bg-indigomath-700 text-white font-bold"><span class="math">S₁ = S₂</span></span>
+                                        </div>
+                                        <input id="m2a-slider" type="range" min="45" max="130" value="116" class="math-slider w-full">
+                                    </div>
+                                    <div class="rounded-2xl bg-white border border-stone-200 p-3">
+                                        <svg viewBox="0 0 380 185" dir="ltr" class="w-full h-auto" role="img" aria-label="פונקציה סימטרית סביב הישר x=k">
+                                            <defs>
+                                                <clipPath id="m2a-clip-s1">
+                                                    <rect id="m2a-clip-rect-1" x="74" y="14" width="116" height="136"/>
+                                                </clipPath>
+                                                <clipPath id="m2a-clip-s2">
+                                                    <rect id="m2a-clip-rect-2" x="190" y="14" width="116" height="136"/>
+                                                </clipPath>
+                                            </defs>
+                                            <line x1="24" y1="150" x2="356" y2="150" stroke="#57534E" stroke-width="1.5"/>
+                                            <polygon points="356,150 349,146 349,154" fill="#57534E"/>
+                                            <text x="364" y="154" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="13" fill="#57534E">x</text>
+
+                                            <line x1="190" y1="160" x2="190" y2="20" stroke="#4338CA" stroke-width="2" stroke-dasharray="5 3"/>
+                                            <text x="190" y="14" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="14" fill="#4338CA">x = k</text>
+
+                                            <path d="M 48 122 C 106 122, 136 42, 190 42 C 244 42, 274 122, 332 122 L 332 150 L 48 150 Z" fill="#4F46E5" fill-opacity="0.22" clip-path="url(#m2a-clip-s1)"/>
+                                            <path d="M 48 122 C 106 122, 136 42, 190 42 C 244 42, 274 122, 332 122 L 332 150 L 48 150 Z" fill="#0D9488" fill-opacity="0.22" clip-path="url(#m2a-clip-s2)"/>
+                                            <path d="M 48 122 C 106 122, 136 42, 190 42 C 244 42, 274 122, 332 122" fill="none" stroke="#312E81" stroke-width="2.8" stroke-linecap="round"/>
+
+                                            <line id="m2a-line-left" x1="74" y1="60" x2="74" y2="150" stroke="#4338CA" stroke-width="1.4"/>
+                                            <line id="m2a-line-right" x1="306" y1="60" x2="306" y2="150" stroke="#0F766E" stroke-width="1.4"/>
+
+                                            <text id="m2a-label-s1" x="142" y="114" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="16" fill="#4338CA">S₁</text>
+                                            <text id="m2a-label-s2" x="238" y="114" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="16" fill="#0F766E">S₂</text>
+
+                                            <text id="m2a-tick-left" x="74" y="168" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="13" fill="#44403C">k − a</text>
+                                            <text x="190" y="168" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="13" fill="#4338CA">k</text>
+                                            <text id="m2a-tick-right" x="306" y="168" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="13" fill="#44403C">k + a</text>
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- עמודה שמאלית: מקרה 2ב׳ — פונקציה אי-זוגית -->
+                            <div class="rounded-2xl bg-rosemath-50/45 border border-rosemath-200/80 p-4 space-y-3 flex flex-col justify-between">
+                                <div class="space-y-2 text-base text-stone-700 leading-relaxed">
+                                    <div class="inline-block px-2.5 py-0.5 rounded-md bg-rosemath-700 text-white font-extrabold text-xs">
+                                        2ב׳ — פונקציה אי-זוגית (<span class="math">f(−x) = −f(x)</span>)
+                                    </div>
+                                    <p>
+                                        הגרף סימטרי ביחס לראשית הצירים: בקטעים סימטריים <span class="math">[−a, 0]</span> ו-<span class="math">[0, a]</span> השטחים שווים בגודלם (<span class="math text-rosemath-700">S₁ = S₂</span>) אך הפוכים בסימן, ולכן <span class="math text-rosemath-800">∫₋ₐᵃ f(x) dx = −S₁ + S₂ = 0</span>.
+                                    </p>
+                                </div>
+                                <div class="space-y-3">
+                                    <div class="no-print rounded-xl bg-white/90 border border-rosemath-200 p-3 space-y-1.5">
+                                        <div class="flex items-center justify-between text-xs sm:text-sm font-extrabold text-rosemath-800">
+                                            <label for="m2b-slider">שנו את גבול הקטע הסימטרי <span class="math">a</span>:</label>
+                                            <span id="m2b-badge" class="px-2.5 py-0.5 rounded-full bg-rosemath-700 text-white font-bold"><span class="math">−S₁ + S₂ = 0</span></span>
+                                        </div>
+                                        <input id="m2b-slider" type="range" min="45" max="135" value="120" class="math-slider w-full">
+                                    </div>
+                                    <div class="rounded-2xl bg-white border border-stone-200 p-3">
+                                        <svg viewBox="0 0 380 185" dir="ltr" class="w-full h-auto" role="img" aria-label="פונקציה אי-זוגית סימטרית ביחס לראשית">
+                                            <defs>
+                                                <clipPath id="m2b-clip-odd-1">
+                                                    <rect id="m2b-clip-rect-1" x="70" y="16" width="120" height="152"/>
+                                                </clipPath>
+                                                <clipPath id="m2b-clip-odd-2">
+                                                    <rect id="m2b-clip-rect-2" x="190" y="16" width="120" height="152"/>
+                                                </clipPath>
+                                            </defs>
+                                            <line x1="24" y1="92" x2="356" y2="92" stroke="#57534E" stroke-width="1.5"/>
+                                            <polygon points="356,92 349,88 349,96" fill="#57534E"/>
+                                            <text x="364" y="96" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="13" fill="#57534E">x</text>
+
+                                            <line x1="190" y1="168" x2="190" y2="16" stroke="#57534E" stroke-width="1.5"/>
+                                            <polygon points="190,16 186,23 194,23" fill="#57534E"/>
+                                            <text x="200" y="24" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="13" fill="#57534E">y</text>
+
+                                            <path d="M 46 154 Q 130 154 190 92 L 46 92 Z" fill="#E11D48" fill-opacity="0.24" clip-path="url(#m2b-clip-odd-1)"/>
+                                            <path d="M 190 92 Q 250 30 334 30 L 334 92 Z" fill="#0D9488" fill-opacity="0.24" clip-path="url(#m2b-clip-odd-2)"/>
+                                            <path d="M 46 154 Q 130 154 190 92 Q 250 30 334 30" fill="none" stroke="#881337" stroke-width="2.8" stroke-linecap="round"/>
+
+                                            <line id="m2b-line-left" x1="70" y1="92" x2="70" y2="152" stroke="#BE123C" stroke-width="1.4" stroke-dasharray="4 3"/>
+                                            <line id="m2b-line-right" x1="310" y1="32" x2="310" y2="92" stroke="#0F766E" stroke-width="1.4" stroke-dasharray="4 3"/>
+
+                                            <circle cx="190" cy="92" r="4" fill="#1C1917"/>
+                                            <text id="m2b-label-s1" x="125" y="132" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="16" fill="#BE123C">S₁</text>
+                                            <text id="m2b-label-s2" x="255" y="70" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="16" fill="#0F766E">S₂</text>
+                                            <text id="m2b-tick-left" x="70" y="80" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="13" fill="#44403C">−a</text>
+                                            <text id="m2b-tick-right" x="310" y="110" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="13" fill="#44403C">a</text>
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- שיטה 3 (תואמת שלב 3): השוואת פונקציות ומונוטוניות -->
+                <article id="method-3" class="rounded-3xl bg-white border-2 border-tealmath-200/80 shadow-sm overflow-hidden flex flex-col">
+                    <div class="bg-tealmath-50/70 border-b border-tealmath-100 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <span class="px-3 py-1 rounded-xl bg-tealmath-700 text-white font-black text-sm">שיטה 3</span>
+                            <h3 class="text-xl font-black text-tealmath-800">השוואת פונקציות ומונוטוניות</h3>
+                        </div>
+                        <span class="text-xs sm:text-sm font-bold text-tealmath-700 bg-white px-3 py-1 rounded-full border border-tealmath-200">
+                            3א׳ השוואת פונקציות · 3ב׳ קטעים שווי-אורך
+                        </span>
+                    </div>
+
+                    <div class="p-6 space-y-5 flex-1 flex flex-col justify-between">
+                        <!-- שורה ראשונה: שני ההסברים של 3א׳ (בימין) ו-3ב׳ (בשמאל) זה לצד זה -->
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
+                            <!-- הסבר 3א׳ (ימין) -->
+                            <div id="m3-panel-above" class="rounded-2xl bg-tealmath-50/50 border border-tealmath-200/90 p-4 space-y-2 text-base text-stone-700 leading-relaxed">
+                                <div class="inline-block px-2.5 py-0.5 rounded-md bg-tealmath-700 text-white font-extrabold text-xs">
+                                    3א׳ — השוואת פונקציות באותו קטע
+                                </div>
+                                <p>
+                                    כאשר בקטע <span class="math">[a, b]</span> שתי הפונקציות חיוביות ומתקיים <span class="math">f(x) &gt; g(x)</span> לכל <span class="math">x</span> בקטע, גרף <span class="math">f(x)</span> נמצא מעל גרף <span class="math">g(x)</span> ולכן <span class="math text-tealmath-700">S(f) &gt; S(g)</span>.
+                                </p>
+                            </div>
+
+                            <!-- הסבר 3ב׳ (שמאל) -->
+                            <div id="m3-panel-mono" class="rounded-2xl bg-terracotta-50/45 border border-terracotta-200/80 p-4 space-y-2 text-base text-stone-700 leading-relaxed">
+                                <div class="inline-block px-2.5 py-0.5 rounded-md bg-terracotta-700 text-white font-extrabold text-xs">
+                                    3ב׳ — מונוטוניות בקטעים שווי-אורך
+                                </div>
+                                <p>
+                                    כאשר שני הקטעים <span class="math">[a, b]</span> ו-<span class="math">[c, d]</span> שווי-אורך (<span class="math">b − a = d − c</span>) והפונקציה חיובית ועולה (<span class="math">f <span class="math-prime">′</span> (x) &gt; 0</span>) בקטעים, ערכי <span class="math">f(x)</span> בקטע הימני גבוהים יותר ולכן <span class="math text-terracotta-700">S₂ &gt; S₁</span> (ובפונקציה חיובית ויורדת מתקיים <span class="math text-terracotta-700">S₂ &lt; S₁</span>).
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- שורה שנייה: שני השרטוטים של 3א׳ (בימין) ו-3ב׳ (בשמאל) זה לצד זה + בקרים אינטראקטיביים -->
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
+                            <!-- שרטוט ובקר 3א׳ (ימין) -->
+                            <div class="rounded-2xl bg-stone-50 border border-stone-200 p-3 flex flex-col justify-between gap-3">
+                                <div class="no-print rounded-xl bg-white border border-tealmath-200 p-2.5 space-y-1">
+                                    <div class="flex items-center justify-between text-xs sm:text-sm font-extrabold text-tealmath-800">
+                                        <label for="m3a-slider">שנו את גובה <span class="math">f(x)</span> מעל <span class="math">g(x)</span>:</label>
+                                        <span class="px-2.5 py-0.5 rounded-full bg-tealmath-700 text-white font-bold"><span class="math">S(f) &gt; S(g)</span></span>
+                                    </div>
+                                    <input id="m3a-slider" type="range" min="25" max="82" value="62" class="math-slider w-full">
+                                </div>
+                                <svg viewBox="0 0 380 185" dir="ltr" class="w-full h-auto" role="img" aria-label="גרף f(x) מעל g(x) בקטע משותף">
+                                    <line x1="24" y1="150" x2="356" y2="150" stroke="#57534E" stroke-width="1.5"/>
+                                    <polygon points="356,150 349,146 349,154" fill="#57534E"/>
+                                    <text x="364" y="154" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="13" fill="#57534E">x</text>
+
+                                    <path id="m3a-f-area" d="M 76 150 L 76 62 Q 190 36 304 66 L 304 150 Z" fill="#0D9488" fill-opacity="0.22"/>
+                                    <path d="M 76 150 L 76 112 Q 190 92 304 114 L 304 150 Z" fill="#EA580C" fill-opacity="0.24"/>
+
+                                    <path id="m3a-f-curve" d="M 48 70 Q 190 32 332 74" fill="none" stroke="#0F766E" stroke-width="2.8" stroke-linecap="round"/>
+                                    <path d="M 48 118 Q 190 90 332 120" fill="none" stroke="#C2410C" stroke-width="2.8" stroke-linecap="round"/>
+
+                                    <line id="m3a-bound-l" x1="76" y1="62" x2="76" y2="150" stroke="#44403C" stroke-width="1.4" stroke-dasharray="4 3"/>
+                                    <line id="m3a-bound-r" x1="304" y1="66" x2="304" y2="150" stroke="#44403C" stroke-width="1.4" stroke-dasharray="4 3"/>
+
+                                    <text id="m3a-f-label" x="190" y="34" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="15" fill="#0F766E">f(x)</text>
+                                    <text x="190" y="132" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="15" fill="#C2410C">g(x)</text>
+                                    <text x="76" y="168" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="14" fill="#44403C">a</text>
+                                    <text x="304" y="168" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="14" fill="#44403C">b</text>
+                                </svg>
+                            </div>
+
+                            <!-- שרטוט ובקר 3ב׳ (שמאל) -->
+                            <div class="rounded-2xl bg-stone-50 border border-stone-200 p-3 flex flex-col justify-between gap-3">
+                                <div class="no-print rounded-xl bg-white border border-terracotta-200 p-2.5 space-y-2">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <div class="inline-flex p-0.5 rounded-lg bg-stone-100 border border-stone-200">
+                                            <button type="button" data-m3b-dir="inc" class="m3b-dir-btn px-2.5 py-1 rounded-md text-xs font-bold bg-terracotta-700 text-white shadow-sm transition">
+                                                פונקציה עולה
+                                            </button>
+                                            <button type="button" data-m3b-dir="dec" class="m3b-dir-btn px-2.5 py-1 rounded-md text-xs font-bold text-stone-600 transition">
+                                                פונקציה יורדת
+                                            </button>
+                                        </div>
+                                        <span id="m3b-badge" class="px-2.5 py-0.5 rounded-full bg-terracotta-700 text-white font-bold text-xs sm:text-sm">
+                                            <span class="math">S₂ &gt; S₁</span>
+                                        </span>
+                                    </div>
+                                    <!-- מחוון הזזת הקטע הימני [c, d] (שומר על d - c = b - a) -->
+                                    <div class="space-y-1">
+                                        <div class="flex items-center justify-between text-xs font-extrabold text-terracotta-800">
+                                            <label for="m3b-c-slider">הזיזו את הנקודה <span class="math">c</span> (שומר על <span class="math">d − c = b − a</span>):</label>
+                                        </div>
+                                        <input id="m3b-c-slider" type="range" dir="ltr" min="168" max="240" value="206" class="math-slider w-full">
+                                    </div>
+                                </div>
+                                <svg viewBox="0 0 380 185" dir="ltr" class="w-full h-auto" role="img" aria-label="פונקציה עולה בקטעים שווי-אורך">
+                                    <defs>
+                                        <clipPath id="card3-clip-s1">
+                                            <rect x="72" y="14" width="84" height="136"/>
+                                        </clipPath>
+                                        <clipPath id="card3-clip-s2">
+                                            <rect id="m3b-clip-rect-2" x="206" y="14" width="84" height="136"/>
+                                        </clipPath>
+                                    </defs>
+
+                                    <line x1="24" y1="150" x2="356" y2="150" stroke="#57534E" stroke-width="1.5"/>
+                                    <polygon points="356,150 349,146 349,154" fill="#57534E"/>
+                                    <text x="364" y="154" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="13" fill="#57534E">x</text>
+
+                                    <path id="m3b-s1-area" d="M 44 134 Q 186 106 326 24 L 326 150 L 44 150 Z" fill="#EA580C" fill-opacity="0.24" clip-path="url(#card3-clip-s1)"/>
+                                    <path id="m3b-s2-area" d="M 44 134 Q 186 106 326 24 L 326 150 L 44 150 Z" fill="#0D9488" fill-opacity="0.26" clip-path="url(#card3-clip-s2)"/>
+
+                                    <path id="m3b-curve" d="M 44 134 Q 186 106 326 24" fill="none" stroke="#115E59" stroke-width="2.8" stroke-linecap="round"/>
+
+                                    <line id="m3b-l1" x1="72" y1="128" x2="72" y2="150" stroke="#C2410C" stroke-width="1.6"/>
+                                    <line id="m3b-l2" x1="156" y1="106" x2="156" y2="150" stroke="#C2410C" stroke-width="1.6"/>
+                                    <line id="m3b-l3" x1="206" y1="86" x2="206" y2="150" stroke="#0F766E" stroke-width="1.6"/>
+                                    <line id="m3b-l4" x1="290" y1="45" x2="290" y2="150" stroke="#0F766E" stroke-width="1.6"/>
+
+                                    <text id="m3b-s1-text" x="114" y="136" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="16" fill="#C2410C">S₁</text>
+                                    <text id="m3b-s2-text" x="248" y="114" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="16" fill="#0F766E">S₂</text>
+
+                                    <text x="72" y="168" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="14" fill="#44403C">a</text>
+                                    <text x="156" y="168" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="14" fill="#44403C">b</text>
+                                    <text id="m3b-tick-c" x="206" y="168" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="14" fill="#44403C">c</text>
+                                    <text id="m3b-tick-d" x="290" y="168" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="14" fill="#44403C">d</text>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- שיטה 4 (תואמת שלב 4): ממוקמת מתחת לשיטה 3 -->
+                <article id="method-4" class="rounded-3xl bg-white border-2 border-amber-200/90 shadow-sm overflow-hidden flex flex-col">
+                    <div class="bg-amber-50/70 border-b border-amber-200/70 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <span class="px-3 py-1 rounded-xl bg-amber-700 text-white font-black text-sm">שיטה 4</span>
+                            <h3 class="text-xl font-black text-amber-800">קעירות (<span class="math">f <span class="math-prime">″</span> (x)</span>) וחסימה בטרפז</h3>
+                        </div>
+                        <!-- לשוניות שיטה 4 (תואמת שלב 4) -->
+                        <div class="no-print inline-flex p-1 rounded-xl bg-white border border-amber-200">
+                            <button type="button" data-m4-tab="up" class="m4-tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-amber-700 text-white shadow-sm transition">
+                                4א׳: קעורה מעלה (<span class="math">f <span class="math-prime">″</span> &gt; 0</span>)
+                            </button>
+                            <button type="button" data-m4-tab="down" class="m4-tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-stone-600 transition">
+                                4ב׳: קעורה מטה (<span class="math">f <span class="math-prime">″</span> &lt; 0</span>)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="p-6 space-y-5 flex-1 flex flex-col justify-between">
+                        <!-- תצוגה כפולה: 4א׳ (קעורה מעלה) לצד 4ב׳ (קעורה מטה) בדומה לשיטות 2 ו-3 -->
+                        <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+                            <!-- מקרה 4א׳: קעורה כלפי מעלה -->
+                            <div id="m4-panel-up" class="rounded-2xl bg-amber-50/50 border border-amber-200/90 p-4 space-y-3 flex flex-col justify-between">
+                                <div class="space-y-2 text-base text-stone-700 leading-relaxed">
+                                    <div class="inline-block px-2.5 py-0.5 rounded-md bg-amber-700 text-white font-extrabold text-xs">
+                                        4א׳ — קעורה כלפי מעלה (<span class="math">f <span class="math-prime">″</span> (x) &gt; 0</span>)
+                                    </div>
+                                    <p>העקומה נמצאת מתחת למיתר המחבר את קצוות הקטע <span class="math">[a, b]</span>.</p>
+                                    <p>מכאן שהשטח תחת הגרף קטן משטח הטרפז החוסם: <span class="math text-amber-800">S &lt; S_טרפז</span>.</p>
+                                </div>
+                                <div class="space-y-3">
+                                    <div class="no-print rounded-xl bg-white/90 border border-amber-200 p-3 space-y-1.5">
+                                        <div class="flex items-center justify-between text-xs sm:text-sm font-extrabold text-amber-900">
+                                            <label for="m4a-slider">שנו את עוצמת הקעירות כלפי מעלה:</label>
+                                            <span class="px-2.5 py-0.5 rounded-full bg-amber-700 text-white font-bold"><span class="math">S &lt; S_טרפז</span></span>
+                                        </div>
+                                        <input id="m4a-slider" type="range" min="80" max="142" value="112" class="math-slider w-full">
+                                    </div>
+                                    <div class="rounded-2xl bg-white border border-stone-200 p-3">
+                                        <svg viewBox="0 0 380 185" dir="ltr" class="w-full h-auto" role="img" aria-label="פונקציה קעורה כלפי מעלה מתחת לטרפז החוסם">
+                                            <line x1="24" y1="150" x2="356" y2="150" stroke="#57534E" stroke-width="1.5"/>
+                                            <polygon points="356,150 349,146 349,154" fill="#57534E"/>
+                                            <text x="364" y="154" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="13" fill="#57534E">x</text>
+
+                                            <polygon points="78,150 78,108 302,36 302,150" fill="#F59E0B" fill-opacity="0.18" stroke="#D97706" stroke-width="1.8" stroke-dasharray="5 4"/>
+                                            <path id="m4a-area" d="M 78 150 L 78 108 Q 210 112 302 36 L 302 150 Z" fill="#0D9488" fill-opacity="0.26"/>
+                                            <path id="m4a-curve" d="M 78 108 Q 210 112 302 36" fill="none" stroke="#0F766E" stroke-width="2.8" stroke-linecap="round"/>
+
+                                            <circle cx="78" cy="108" r="4" fill="#B45309"/>
+                                            <circle cx="302" cy="36" r="4" fill="#B45309"/>
+
+                                            <text id="m4a-s-label" x="214" y="126" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="17" fill="#0F766E">S</text>
+                                            <text x="78" y="168" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="14" fill="#44403C">a</text>
+                                            <text x="302" y="168" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="14" fill="#44403C">b</text>
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- מקרה 4ב׳: קעורה כלפי מטה -->
+                            <div id="m4-panel-down" class="rounded-2xl bg-tealmath-50/45 border border-tealmath-200/80 p-4 space-y-3 flex flex-col justify-between">
+                                <div class="space-y-2 text-base text-stone-700 leading-relaxed">
+                                    <div class="inline-block px-2.5 py-0.5 rounded-md bg-tealmath-700 text-white font-extrabold text-xs">
+                                        4ב׳ — קעורה כלפי מטה (<span class="math">f <span class="math-prime">″</span> (x) &lt; 0</span>)
+                                    </div>
+                                    <p>העקומה נמצאת מעל המיתר המחבר את קצוות הקטע <span class="math">[a, b]</span>.</p>
+                                    <p>מכאן שהשטח תחת הגרף גדול משטח הטרפז החוסם: <span class="math text-tealmath-800">S &gt; S_טרפז</span>.</p>
+                                </div>
+                                <div class="space-y-3">
+                                    <div class="no-print rounded-xl bg-white/90 border border-tealmath-200 p-3 space-y-1.5">
+                                        <div class="flex items-center justify-between text-xs sm:text-sm font-extrabold text-tealmath-900">
+                                            <label for="m4b-slider">שנו את עוצמת הקעירות כלפי מטה:</label>
+                                            <span class="px-2.5 py-0.5 rounded-full bg-tealmath-700 text-white font-bold"><span class="math">S &gt; S_טרפז</span></span>
+                                        </div>
+                                        <input id="m4b-slider" type="range" min="12" max="62" value="24" class="math-slider w-full">
+                                    </div>
+                                    <div class="rounded-2xl bg-white border border-stone-200 p-3">
+                                        <svg viewBox="0 0 380 185" dir="ltr" class="w-full h-auto" role="img" aria-label="פונקציה קעורה כלפי מטה מעל הטרפז החוסם">
+                                            <line x1="24" y1="150" x2="356" y2="150" stroke="#57534E" stroke-width="1.5"/>
+                                            <polygon points="356,150 349,146 349,154" fill="#57534E"/>
+                                            <text x="364" y="154" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="13" fill="#57534E">x</text>
+
+                                            <path id="m4b-area" d="M 78 150 L 78 108 Q 165 24 302 36 L 302 150 Z" fill="#0D9488" fill-opacity="0.26"/>
+                                            <polygon points="78,150 78,108 302,36 302,150" fill="#F59E0B" fill-opacity="0.20" stroke="#D97706" stroke-width="1.8" stroke-dasharray="5 4"/>
+                                            <path id="m4b-curve" d="M 78 108 Q 165 24 302 36" fill="none" stroke="#0F766E" stroke-width="2.8" stroke-linecap="round"/>
+
+                                            <circle cx="78" cy="108" r="4" fill="#B45309"/>
+                                            <circle cx="302" cy="36" r="4" fill="#B45309"/>
+
+                                            <text id="m4b-s-label" x="190" y="114" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="17" fill="#0F766E">S</text>
+                                            <text x="78" y="168" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="14" fill="#44403C">a</text>
+                                            <text x="302" y="168" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="14" fill="#44403C">b</text>
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="rounded-xl bg-amber-50/80 border border-amber-200 px-4 py-3 text-sm font-semibold text-amber-900 space-y-1">
+                            <p>בקעירות כלפי מעלה הגרף נמצא מעל המשיק.</p>
+                            <p>בקעירות כלפי מטה הגרף נמצא מתחת למשיק — גם משיק יכול לשמש לחסימה.</p>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- שיטה 5 (תואמת שלב 5): ממוקמת מתחת לשיטה 4 -->
+                <article id="method-5" class="rounded-3xl bg-white border-2 border-rosemath-200/80 shadow-sm overflow-hidden flex flex-col">
+                    <div class="bg-rosemath-50/70 border-b border-rosemath-100 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <span class="px-3 py-1 rounded-xl bg-rosemath-700 text-white font-black text-sm">שיטה 5</span>
+                            <h3 class="text-xl font-black text-rosemath-800">סימן האינטגרל המסוים כהפרש שטחים</h3>
+                        </div>
+                        <!-- כפתורי מצב אינטראקטיביים -->
+                        <div class="no-print inline-flex p-1 rounded-xl bg-white border border-rosemath-200">
+                            <button type="button" data-m5-mode="pos" class="m5-mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-rosemath-700 text-white shadow-sm transition">
+                                אינטגרל חיובי
+                            </button>
+                            <button type="button" data-m5-mode="zero" class="m5-mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-stone-600 transition">
+                                אינטגרל 0
+                            </button>
+                            <button type="button" data-m5-mode="neg" class="m5-mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold text-stone-600 transition">
+                                אינטגרל שלילי
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="p-6 space-y-5 flex-1 flex flex-col justify-between">
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                            <div class="lg:col-span-7 space-y-4 text-lg sm:text-xl font-medium text-stone-800 leading-relaxed">
+                                <p>כאשר <span class="math">S₁</span> מעל ציר <span class="math">x</span> ו-<span class="math">S₂</span> מתחת לציר <span class="math">x</span>, האינטגרל המסוים הכולל שווה להפרש ביניהם: <span class="math text-rosemath-800">∫ f(x) dx = S₁ − S₂</span>.</p>
+                                <p>לכן מספיק לדעת רק את הסימן של האינטגרל כדי לקבוע איזה שטח גדול יותר.</p>
+
+                                <!-- מחוון אינטראקטיבי להזזת נקודת החיתוך b עם ציר x -->
+                                <div class="no-print rounded-2xl bg-rosemath-50/70 border border-rosemath-200 p-4 space-y-2">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <label for="m5-b-slider" class="text-sm sm:text-base font-extrabold text-rosemath-900">
+                                            הזיזו את נקודת החיתוך <span class="math">b</span> עם ציר <span class="math">x</span>:
+                                        </label>
+                                        <span id="m5-result-badge" class="px-3 py-1 rounded-full bg-tealmath-700 text-white font-extrabold text-sm">
+                                            <span class="math">S₁ &gt; S₂</span>
+                                        </span>
+                                    </div>
+                                    <input id="m5-b-slider" type="range" dir="ltr" min="135" max="245" value="205" class="math-slider w-full">
+                                    <div dir="ltr" class="flex justify-between text-xs sm:text-sm font-semibold text-stone-500">
+                                        <span><span class="math">b</span> שמאלה (<span class="math">S₁ &lt; S₂</span>)</span>
+                                        <span>איזון (<span class="math">S₁ = S₂</span>)</span>
+                                        <span><span class="math">b</span> ימינה (<span class="math">S₁ &gt; S₂</span>)</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="lg:col-span-5 max-w-md w-full mx-auto rounded-2xl bg-stone-50 border border-stone-200 p-3">
+                                <svg viewBox="0 0 380 185" dir="ltr" class="w-full h-auto" role="img" aria-label="סימן האינטגרל המסוים כהפרש בין שטח מעל הציר לשטח מתחת לציר">
+                                    <line x1="24" y1="92" x2="356" y2="92" stroke="#57534E" stroke-width="1.5"/>
+                                    <polygon points="356,92 349,88 349,96" fill="#57534E"/>
+                                    <text x="364" y="96" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="13" fill="#57534E">x</text>
+
+                                    <path id="m5-s1-path" d="M 55 92 Q 130 14 205 92 Z" fill="#0D9488" fill-opacity="0.28"/>
+                                    <path id="m5-s2-path" d="M 205 92 Q 265 138 325 92 Z" fill="#E11D48" fill-opacity="0.26"/>
+                                    <path id="m5-curve" d="M 42 104 Q 130 8 205 92 Q 265 144 338 80" fill="none" stroke="#1C1917" stroke-width="2.8" stroke-linecap="round"/>
+
+                                    <circle cx="55" cy="92" r="3.5" fill="#1C1917"/>
+                                    <circle id="m5-b-dot" cx="205" cy="92" r="4.5" fill="#BE123C"/>
+                                    <circle cx="325" cy="92" r="3.5" fill="#1C1917"/>
+
+                                    <text id="m5-s1-text" x="130" y="70" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="17" fill="#0F766E">+S₁</text>
+                                    <text id="m5-s2-text" x="265" y="114" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="17" fill="#BE123C">−S₂</text>
+
+                                    <text x="55" y="112" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="13" fill="#44403C">a</text>
+                                    <text id="m5-b-label" x="205" y="112" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="13" fill="#BE123C">b</text>
+                                    <text x="325" y="112" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="13" fill="#44403C">c</text>
+
+                                    <!-- תגית מסקנה חיה -->
+                                    <rect x="65" y="152" width="250" height="24" rx="12" fill="#FFF1F2" stroke="#FECDD3" stroke-width="1.2"/>
+                                    <text id="m5-conclusion" x="190" y="168" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="13.5" fill="#9F1239">S₁ − S₂ &gt; 0  ⇒  S₁ &gt; S₂</text>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <div id="m5-caption" class="rounded-xl bg-rosemath-50/80 border border-rosemath-200 px-4 py-3 text-base font-semibold text-rosemath-900">
+                            כאשר האינטגרל המסוים חיובי (<span class="math">S₁ − S₂ &gt; 0</span>), השטח שמעל ציר <span class="math">x</span> גדול יותר: <span class="math">S₁ &gt; S₂</span>.
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </main>
+
+        <!-- חלק 3: סיכום ו-3 הרגלי זהב לבגרות — כל אחת בשורה נפרדת בקובייה גדולה ובהירה -->
+        <section class="space-y-6">
+            <!-- קובייה 1: למה זה כל כך יעיל? -->
+            <div class="rounded-3xl bg-white border-2 border-terracotta-200/90 shadow-sm p-6 sm:p-9 lg:p-10 space-y-4">
+                <span class="inline-block px-4 py-1.5 rounded-xl bg-terracotta-100 text-terracotta-800 font-extrabold text-sm sm:text-base">למה זה כל כך יעיל?</span>
+                <h3 class="text-2xl sm:text-3xl lg:text-4xl font-black text-ink">מה חוסכים כאן?</h3>
+                <p class="text-lg sm:text-xl lg:text-2xl text-stone-700 leading-relaxed">
+                    במקום לבנות פונקציה צוברת שטח, לבצע חקירה כפולה או לחפש פונקציה קדומה, משתמשים בתכונות שכבר ידועות מסעיפי החקירה הקודמים: תחומי עלייה וירידה, סימטריה, קעירות וערכי הקיצון של <span class="math">f(x)</span>.
+                </p>
+            </div>
+
+            <!-- קובייה 2: כלל אצבע -->
+            <div class="rounded-3xl bg-gradient-to-br from-indigomath-50/70 via-white to-indigomath-50/40 border-2 border-indigomath-200/90 shadow-sm p-6 sm:p-9 lg:p-10 space-y-4">
+                <span class="inline-block px-4 py-1.5 rounded-xl bg-indigomath-100 text-indigomath-800 font-extrabold text-sm sm:text-base">כלל אצבע</span>
+                <h3 class="text-2xl sm:text-3xl lg:text-4xl font-black text-ink">העיקרון המנחה</h3>
+                <p class="text-lg sm:text-xl lg:text-2xl text-stone-700 leading-relaxed">
+                    אם השאלה מבקשת רק <strong>לקבוע מי גדול יותר</strong> (ולא לחשב מספר מדויק), כמעט תמיד קיים נימוק גיאומטרי או איכותני בן 2–3 שורות שפותר את הסעיף בדיוק מלא.
+                </p>
+            </div>
+
+            <!-- קובייה 3: 3 הרגלי זהב לבגרות -->
+            <div class="rounded-3xl bg-gradient-to-br from-amber-50/90 via-white to-orange-50/60 border-2 border-amber-300/90 shadow-sm p-6 sm:p-9 lg:p-10 space-y-6">
+                <div class="space-y-2">
+                    <span class="inline-block px-4 py-1.5 rounded-xl bg-amber-200/80 text-amber-950 font-extrabold text-sm sm:text-base">טיפים מנצחים למבחן</span>
+                    <h3 class="text-2xl sm:text-3xl lg:text-4xl font-black text-ink">3 הרגלי זהב לניקוד מלא בבגרות</h3>
+                </div>
+                <ul class="space-y-5 text-lg sm:text-xl lg:text-2xl text-stone-800 leading-relaxed">
+                    <li class="flex items-start gap-4">
+                        <span class="shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-amber-500 text-white font-black text-base sm:text-lg flex items-center justify-center mt-1 shadow-sm">1</span>
+                        <span><strong>בדקו סימן של הפונקציה בקטע:</strong> מעל ציר <span class="math text-terracotta-800">x</span> השטח שווה לאינטגרל, ומתחת לציר <span class="math text-terracotta-800">x</span> הוא שווה למינוס האינטגרל.</span>
+                    </li>
+                    <li class="flex items-start gap-4">
+                        <span class="shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-amber-500 text-white font-black text-base sm:text-lg flex items-center justify-center mt-1 shadow-sm">2</span>
+                        <span><strong>אל תשכחו לציין את הסיבה במפורש:</strong> כתבו במשפט אחד האם השתמשתם במשפט היסודי (<span class="math text-terracotta-800">f <span class="math-prime">′</span> (x)</span>), בסימטריה, במונוטוניות או בקעירות (<span class="math text-terracotta-800">f <span class="math-prime">″</span> (x)</span>).</span>
+                    </li>
+                    <li class="flex items-start gap-4">
+                        <span class="shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-amber-500 text-white font-black text-base sm:text-lg flex items-center justify-center mt-1 shadow-sm">3</span>
+                        <span><strong>קשרו לסעיפים הקודמים:</strong> סעיף השוואת שטחים בבגרות נשען כמעט תמיד על נקודות הקיצון, הפיתול או האסימפטוטות שכבר מצאתם.</span>
+                    </li>
+                </ul>
+            </div>
+        </section>
+        <footer class="text-center text-xs sm:text-sm text-stone-500 pb-4 space-y-1">
+            <div>מדריך אינפוגרפי להשוואת שטחים ללא פונקציה צוברת שטח · מותאם לתוכנית הלימודים לבגרות במתמטיקה</div>
+            <div class="font-bold text-stone-700 text-sm sm:text-base">הוכן על ידי רגינה צ'ולסקי</div>
+        </footer>
+    </div>
+
+    <!-- =========================================================
+         תבניות HTML ו-SVG תקניות (מחוץ לסקריפט למניעת שגיאות פרסור)
+         ========================================================= -->
+    <!-- תבניות ניסוחי הצעה לבגרות לשלבים 1, 5 -->
+    <template id="tpl-phrase-method-1">
+        "מאחר שהשטח כלוא מתחת לגרף <span class="math">f <span class="math-prime">′</span> (x)</span> ומתקיים <span class="math">f(a) &lt; f(c)</span>, נובע ש-<span class="math text-terracotta-700">S₁ &gt; S₂</span>."
+    </template>
+    <template id="tpl-phrase-method-5">
+        "השטח <span class="math">S₁</span> נמצא מעל ציר <span class="math">x</span> והשטח <span class="math">S₂</span> מתחת לציר <span class="math">x</span>, ולכן <span class="math inline-flex items-center align-middle"><span class="text-[1.3em] leading-none not-italic font-normal">∫</span><span class="inline-flex flex-col justify-between text-[0.65em] leading-[1.05] ml-0.5 mr-1"><span>c</span><span>a</span></span><span>f(x) dx = S₁ − S₂</span></span>. מכיוון שערך האינטגרל חיובי, נובע ש-<span class="math text-rosemath-700">S₁ &gt; S₂</span>."
+    </template>
+
+    <!-- תבניות הסבר דינמיות לסימולטור שיטה 1 -->
+    <template id="tpl-sim-eq">
+        מאחר ש-<span class="math">f(a) = f(c)</span>, העלייה מ-<span class="math">a</span> ל-<span class="math">b</span> שווה בדיוק לירידה מ-<span class="math">b</span> ל-<span class="math">c</span>, ולכן <span class="math text-indigomath-700">S₁ = S₂</span>.
+    </template>
+    <template id="tpl-sim-gt">
+        מאחר ש-<span class="math">f(a) &lt; f(c)</span>, העלייה מ-<span class="math">a</span> ל-<span class="math">b</span> גדולה מהירידה מ-<span class="math">b</span> ל-<span class="math">c</span>, ולכן <span class="math text-terracotta-700">S₁ &gt; S₂</span>.
+    </template>
+    <template id="tpl-sim-lt">
+        מאחר ש-<span class="math">f(c) &lt; f(a)</span>, הירידה מ-<span class="math">b</span> ל-<span class="math">c</span> גדולה מהעלייה מ-<span class="math">a</span> ל-<span class="math">b</span>, ולכן <span class="math text-tealmath-700">S₁ &lt; S₂</span>.
+    </template>
+
+    <!-- תבניות הסבר דינמיות לשיטה 5 -->
+    <template id="tpl-m5-pos">
+        כאשר האינטגרל המסוים חיובי (<span class="math">S₁ − S₂ &gt; 0</span>), השטח שמעל ציר <span class="math">x</span> גדול יותר: <span class="math">S₁ &gt; S₂</span>.
+    </template>
+    <template id="tpl-m5-zero">
+        כאשר האינטגרל המסוים שווה לאפס (<span class="math">S₁ − S₂ = 0</span>), שני השטחים שווים זה לזה בדיוק: <span class="math">S₁ = S₂</span>.
+    </template>
+    <template id="tpl-m5-neg">
+        כאשר האינטגרל המסוים שלילי (<span class="math">S₁ − S₂ &lt; 0</span>), השטח שמתחת לציר <span class="math">x</span> גדול יותר: <span class="math">S₁ &lt; S₂</span>.
+    </template>
+
+    <!-- תבניות שרטוטי SVG לשלבים 1–5 (כולל מקרי המשנה 2ב׳, 3ב׳ ו-4ב׳) -->
+    <template id="tpl-diagram-method-1">
+        <svg viewBox="0 0 300 198" dir="ltr" class="w-full h-auto" role="img" aria-label="שרטוט כפול לשלב 1: קשר בין שטח תחת גרף הנגזרת לגבהי הפונקציה">
+            <defs>
+                <linearGradient id="mini-m1-s1" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#EA580C" stop-opacity="0.38"/>
+                    <stop offset="100%" stop-color="#EA580C" stop-opacity="0.10"/>
+                </linearGradient>
+                <linearGradient id="mini-m1-s2" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#0D9488" stop-opacity="0.10"/>
+                    <stop offset="100%" stop-color="#0D9488" stop-opacity="0.36"/>
+                </linearGradient>
+            </defs>
+
+            <rect x="6" y="4" width="288" height="78" rx="10" fill="#FAF7F2" stroke="#E7E5E4" stroke-width="1"/>
+            <text x="14" y="21" text-anchor="start" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="13.5" fill="#C2410C">f ′ (x)</text>
+
+            <line x1="56" y1="48" x2="282" y2="48" stroke="#57534E" stroke-width="1.2"/>
+            <polygon points="282,48 276,45 276,51" fill="#57534E"/>
+
+            <line x1="76" y1="14" x2="76" y2="164" stroke="#D6D3D1" stroke-width="1" stroke-dasharray="3 3"/>
+            <line x1="172" y1="14" x2="172" y2="164" stroke="#D6D3D1" stroke-width="1" stroke-dasharray="3 3"/>
+            <line x1="252" y1="14" x2="252" y2="164" stroke="#D6D3D1" stroke-width="1" stroke-dasharray="3 3"/>
+
+            <path d="M 76 48 Q 124 8 172 48 Z" fill="url(#mini-m1-s1)"/>
+            <path d="M 172 48 Q 212 72 252 48 Z" fill="url(#mini-m1-s2)"/>
+            <path d="M 64 56 Q 124 0 172 48 Q 212 78 264 38" fill="none" stroke="#9A3412" stroke-width="2.2" stroke-linecap="round"/>
+
+            <text x="124" y="38" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="13.5" fill="#C2410C">S₁</text>
+            <text x="212" y="61" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="13.5" fill="#0F766E">S₂</text>
+            <text x="76" y="62" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11" fill="#44403C">a</text>
+            <text x="172" y="62" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11" fill="#44403C">b</text>
+            <text x="252" y="62" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11" fill="#44403C">c</text>
+
+            <rect x="6" y="88" width="288" height="80" rx="10" fill="#FAF7F2" stroke="#E7E5E4" stroke-width="1"/>
+            <text x="14" y="106" text-anchor="start" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="13.5" fill="#1C1917">f(x)</text>
+
+            <line x1="56" y1="156" x2="282" y2="156" stroke="#57534E" stroke-width="1.2"/>
+            <polygon points="282,156 276,153 276,159" fill="#57534E"/>
+
+            <line x1="62" y1="142" x2="270" y2="142" stroke="#9A3412" stroke-width="1" stroke-dasharray="4 3" opacity="0.65"/>
+
+            <path d="M 62 146 C 68 145, 72 142, 76 142 C 114 142, 136 102, 172 102 C 204 102, 224 126, 252 126 C 260 126, 266 123, 272 118" fill="none" stroke="#1C1917" stroke-width="2.2" stroke-linecap="round"/>
+
+            <circle cx="76" cy="142" r="3.5" fill="#C2410C"/>
+            <circle cx="172" cy="102" r="3.5" fill="#1C1917"/>
+            <circle cx="252" cy="126" r="3.5" fill="#0F766E"/>
+
+            <text x="68" y="137" text-anchor="end" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="10.5" fill="#C2410C">f(a)</text>
+            <text x="172" y="97" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="10.5" fill="#1C1917">f(b)</text>
+            <text x="260" y="129" text-anchor="start" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="10.5" fill="#0F766E">f(c)</text>
+
+            <rect x="44" y="173" width="212" height="22" rx="11" fill="#FFF7ED" stroke="#FED7AA" stroke-width="1"/>
+            <text x="150" y="188" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11.5" fill="#9A3412">f(a) &lt; f(c)  ⇒  S₁ &gt; S₂</text>
+        </svg>
+    </template>
+
+    <template id="tpl-diagram-method-2">
+        <svg viewBox="0 0 280 176" dir="ltr" class="w-full h-auto" role="img" aria-label="שרטוט למקרה 3א׳: השוואת פונקציות באותו קטע">
+            <defs>
+                <linearGradient id="mini-m2-f" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#0D9488" stop-opacity="0.30"/>
+                    <stop offset="100%" stop-color="#0D9488" stop-opacity="0.06"/>
+                </linearGradient>
+                <linearGradient id="mini-m2-g" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#EA580C" stop-opacity="0.30"/>
+                    <stop offset="100%" stop-color="#EA580C" stop-opacity="0.08"/>
+                </linearGradient>
+            </defs>
+
+            <line x1="18" y1="124" x2="264" y2="124" stroke="#57534E" stroke-width="1.4"/>
+            <polygon points="264,124 258,121 258,127" fill="#57534E"/>
+            <text x="260" y="116" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11" fill="#57534E">x</text>
+
+            <path d="M 56 124 L 56 44 Q 140 18 224 46 L 224 124 Z" fill="url(#mini-m2-f)"/>
+            <path d="M 56 124 L 56 88 Q 140 70 224 90 L 224 124 Z" fill="url(#mini-m2-g)"/>
+
+            <path d="M 36 52 Q 140 14 244 54" fill="none" stroke="#0F766E" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M 36 94 Q 140 68 244 96" fill="none" stroke="#C2410C" stroke-width="2.4" stroke-linecap="round"/>
+
+            <line x1="56" y1="44" x2="56" y2="124" stroke="#44403C" stroke-width="1.3" stroke-dasharray="3 3"/>
+            <line x1="224" y1="46" x2="224" y2="124" stroke="#44403C" stroke-width="1.3" stroke-dasharray="3 3"/>
+
+            <line x1="140" y1="34" x2="140" y2="79" stroke="#0F766E" stroke-width="1.4" stroke-dasharray="2 2"/>
+            <circle cx="140" cy="34" r="3" fill="#0F766E"/>
+            <circle cx="140" cy="79" r="3" fill="#C2410C"/>
+
+            <text x="140" y="25" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="13" fill="#0F766E">f(x)</text>
+            <text x="140" y="108" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="13" fill="#C2410C">g(x)</text>
+            <text x="56" y="139" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11.5" fill="#44403C">a</text>
+            <text x="224" y="139" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11.5" fill="#44403C">b</text>
+
+            <rect x="28" y="148" width="224" height="22" rx="11" fill="#F0FDFA" stroke="#99F6E4" stroke-width="1"/>
+            <text x="140" y="163" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11.5" fill="#115E59">f(x) &gt; g(x)  ⇒  S(f) &gt; S(g)</text>
+        </svg>
+    </template>
+
+    <template id="tpl-diagram-step3-mono">
+        <svg viewBox="0 0 280 176" dir="ltr" class="w-full h-auto" role="img" aria-label="שרטוט למקרה 3ב׳: פונקציה עולה בקטעים שווי-אורך">
+            <defs>
+                <clipPath id="m2b-clip-s1">
+                    <rect x="52" y="10" width="66" height="114"/>
+                </clipPath>
+                <clipPath id="m2b-clip-s2">
+                    <rect x="156" y="10" width="66" height="114"/>
+                </clipPath>
+                <linearGradient id="m2b-s1-grad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#EA580C" stop-opacity="0.34"/>
+                    <stop offset="100%" stop-color="#EA580C" stop-opacity="0.10"/>
+                </linearGradient>
+                <linearGradient id="m2b-s2-grad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#0D9488" stop-opacity="0.36"/>
+                    <stop offset="100%" stop-color="#0D9488" stop-opacity="0.10"/>
+                </linearGradient>
+            </defs>
+
+            <line x1="18" y1="124" x2="264" y2="124" stroke="#57534E" stroke-width="1.4"/>
+            <polygon points="264,124 258,121 258,127" fill="#57534E"/>
+            <text x="260" y="116" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11" fill="#57534E">x</text>
+
+            <path d="M 30 108 Q 140 84 248 22 L 248 124 L 30 124 Z" fill="url(#m2b-s1-grad)" clip-path="url(#m2b-clip-s1)"/>
+            <path d="M 30 108 Q 140 84 248 22 L 248 124 L 30 124 Z" fill="url(#m2b-s2-grad)" clip-path="url(#m2b-clip-s2)"/>
+
+            <path d="M 30 108 Q 140 84 248 22" fill="none" stroke="#115E59" stroke-width="2.5" stroke-linecap="round"/>
+
+            <line x1="52" y1="103" x2="52" y2="124" stroke="#C2410C" stroke-width="1.5"/>
+            <line x1="118" y1="83" x2="118" y2="124" stroke="#C2410C" stroke-width="1.5"/>
+            <line x1="156" y1="68" x2="156" y2="124" stroke="#0F766E" stroke-width="1.5"/>
+            <line x1="222" y1="36" x2="222" y2="124" stroke="#0F766E" stroke-width="1.5"/>
+
+            <text x="234" y="20" text-anchor="start" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="12" fill="#115E59">f(x)</text>
+            <text x="85" y="111" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="14" fill="#C2410C">S₁</text>
+            <text x="189" y="94" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="14" fill="#0F766E">S₂</text>
+
+            <text x="52" y="138" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11" fill="#44403C">a</text>
+            <text x="118" y="138" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11" fill="#44403C">b</text>
+            <text x="156" y="138" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11" fill="#44403C">c</text>
+            <text x="222" y="138" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11" fill="#44403C">d</text>
+
+            <rect x="34" y="148" width="212" height="22" rx="11" fill="#FFF7ED" stroke="#FED7AA" stroke-width="1"/>
+            <text x="140" y="163" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11.5" fill="#9A3412">f ′ (x) &gt; 0 , b − a = d − c  ⇒  S₂ &gt; S₁</text>
+        </svg>
+    </template>
+
+    <template id="tpl-diagram-method-3">
+        <svg viewBox="0 0 280 176" dir="ltr" class="w-full h-auto" role="img" aria-label="שרטוט למקרה 2א׳: סימטריה סביב הישר x=k כולל פונקציה זוגית">
+            <defs>
+                <linearGradient id="mini-m3-s1" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#4F46E5" stop-opacity="0.34"/>
+                    <stop offset="100%" stop-color="#4F46E5" stop-opacity="0.08"/>
+                </linearGradient>
+                <linearGradient id="mini-m3-s2" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#0D9488" stop-opacity="0.34"/>
+                    <stop offset="100%" stop-color="#0D9488" stop-opacity="0.08"/>
+                </linearGradient>
+            </defs>
+
+            <line x1="18" y1="124" x2="264" y2="124" stroke="#57534E" stroke-width="1.4"/>
+            <polygon points="264,124 258,121 258,127" fill="#57534E"/>
+            <text x="260" y="116" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11" fill="#57534E">x</text>
+
+            <line x1="140" y1="132" x2="140" y2="20" stroke="#4338CA" stroke-width="1.8" stroke-dasharray="5 3"/>
+            <text x="140" y="14" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="12" fill="#4338CA">x = k</text>
+
+            <path d="M 54 124 L 54 96 C 84 96, 102 36, 140 36 L 140 124 Z" fill="url(#mini-m3-s1)"/>
+            <path d="M 140 124 L 140 36 C 178 36, 196 96, 226 96 L 226 124 Z" fill="url(#mini-m3-s2)"/>
+            <path d="M 34 102 C 78 102, 100 36, 140 36 C 180 36, 202 102, 246 102" fill="none" stroke="#312E81" stroke-width="2.4" stroke-linecap="round"/>
+
+            <line x1="54" y1="96" x2="54" y2="124" stroke="#4338CA" stroke-width="1.3"/>
+            <line x1="226" y1="96" x2="226" y2="124" stroke="#0F766E" stroke-width="1.3"/>
+
+            <text x="106" y="98" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="14" fill="#4338CA">S₁</text>
+            <text x="174" y="98" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="14" fill="#0F766E">S₂</text>
+
+            <text x="54" y="139" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11" fill="#44403C">k − a</text>
+            <text x="140" y="139" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11" fill="#4338CA">k</text>
+            <text x="226" y="139" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11" fill="#44403C">k + a</text>
+
+            <rect x="26" y="148" width="228" height="22" rx="11" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1"/>
+            <text x="140" y="163" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11.5" fill="#3730A3">f(k − a) = f(k + a)  ⇒  S₁ = S₂</text>
+        </svg>
+    </template>
+
+    <template id="tpl-diagram-step2-odd">
+        <svg viewBox="0 0 280 176" dir="ltr" class="w-full h-auto" role="img" aria-label="שרטוט למקרה 2ב׳: פונקציה אי-זוגית">
+            <defs>
+                <linearGradient id="mini-m2b-s1" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#E11D48" stop-opacity="0.12"/>
+                    <stop offset="100%" stop-color="#E11D48" stop-opacity="0.34"/>
+                </linearGradient>
+                <linearGradient id="mini-m2b-s2" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#0D9488" stop-opacity="0.34"/>
+                    <stop offset="100%" stop-color="#0D9488" stop-opacity="0.12"/>
+                </linearGradient>
+            </defs>
+
+            <line x1="18" y1="78" x2="264" y2="78" stroke="#57534E" stroke-width="1.4"/>
+            <polygon points="264,78 258,75 258,81" fill="#57534E"/>
+            <text x="260" y="70" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11" fill="#57534E">x</text>
+
+            <line x1="140" y1="138" x2="140" y2="14" stroke="#57534E" stroke-width="1.4"/>
+            <polygon points="140,14 137,20 143,20" fill="#57534E"/>
+            <text x="150" y="22" text-anchor="start" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11" fill="#57534E">y</text>
+
+            <path d="M 52 78 L 52 126 Q 96 126 140 78 Z" fill="url(#mini-m2b-s1)"/>
+            <path d="M 140 78 Q 184 30 228 30 L 228 78 Z" fill="url(#mini-m2b-s2)"/>
+
+            <path d="M 34 128 Q 96 128 140 78 Q 184 28 246 28" fill="none" stroke="#881337" stroke-width="2.4" stroke-linecap="round"/>
+
+            <line x1="52" y1="78" x2="52" y2="126" stroke="#BE123C" stroke-width="1.3" stroke-dasharray="3 3"/>
+            <line x1="228" y1="30" x2="228" y2="78" stroke="#0F766E" stroke-width="1.3" stroke-dasharray="3 3"/>
+
+            <circle cx="140" cy="78" r="3.5" fill="#1C1917"/>
+            <text x="92" y="110" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="14" fill="#BE123C">S₁</text>
+            <text x="188" y="60" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="14" fill="#0F766E">S₂</text>
+            <text x="52" y="69" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11" fill="#44403C">−a</text>
+            <text x="228" y="94" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11" fill="#44403C">a</text>
+
+            <rect x="20" y="146" width="240" height="24" rx="12" fill="#FFF1F2" stroke="#FECDD3" stroke-width="1"/>
+            <text x="140" y="162" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11.5" fill="#881337">∫ f(x) dx = −S₁ + S₂ = 0  (S₁ = S₂)</text>
+        </svg>
+    </template>
+
+    <template id="tpl-diagram-method-4">
+        <svg viewBox="0 0 280 176" dir="ltr" class="w-full h-auto" role="img" aria-label="שרטוט למקרה 4א׳: קעירות כלפי מעלה מול טרפז חוסם">
+            <defs>
+                <linearGradient id="mini-m4-s" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#0D9488" stop-opacity="0.34"/>
+                    <stop offset="100%" stop-color="#0D9488" stop-opacity="0.10"/>
+                </linearGradient>
+                <pattern id="mini-m4-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <line x1="0" y1="0" x2="0" y2="6" stroke="#D97706" stroke-width="1.3" stroke-opacity="0.45"/>
+                </pattern>
+            </defs>
+
+            <line x1="18" y1="124" x2="264" y2="124" stroke="#57534E" stroke-width="1.4"/>
+            <polygon points="264,124 258,121 258,127" fill="#57534E"/>
+            <text x="260" y="116" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11" fill="#57534E">x</text>
+
+            <polygon points="56,124 56,92 224,26 224,124" fill="url(#mini-m4-hatch)" stroke="#D97706" stroke-width="1.6" stroke-dasharray="4 3"/>
+            <path d="M 56 124 L 56 92 Q 154 96 224 26 L 224 124 Z" fill="url(#mini-m4-s)"/>
+            <path d="M 40 90 Q 152 100 240 12" fill="none" stroke="#0F766E" stroke-width="2.5" stroke-linecap="round"/>
+
+            <circle cx="56" cy="92" r="3.5" fill="#B45309"/>
+            <circle cx="224" cy="26" r="3.5" fill="#B45309"/>
+
+            <text x="160" y="106" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="14" fill="#0F766E">S</text>
+            <text x="56" y="139" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11.5" fill="#44403C">a</text>
+            <text x="224" y="139" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11.5" fill="#44403C">b</text>
+
+            <rect x="26" y="148" width="228" height="22" rx="11" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1"/>
+            <text x="140" y="163" text-anchor="middle" font-family="Heebo, sans-serif" font-weight="700" font-size="11.5" fill="#92400E" style="direction: rtl; unicode-bidi: isolate;">השטח קטן משטח הטרפז</text>
+        </svg>
+    </template>
+
+    <template id="tpl-diagram-step4-down">
+        <svg viewBox="0 0 280 176" dir="ltr" class="w-full h-auto" role="img" aria-label="שרטוט למקרה 4ב׳: קעירות כלפי מטה מול טרפז חסום">
+            <defs>
+                <linearGradient id="mini-m4b-s" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#0D9488" stop-opacity="0.34"/>
+                    <stop offset="100%" stop-color="#0D9488" stop-opacity="0.10"/>
+                </linearGradient>
+                <pattern id="mini-m4b-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <line x1="0" y1="0" x2="0" y2="6" stroke="#D97706" stroke-width="1.3" stroke-opacity="0.45"/>
+                </pattern>
+            </defs>
+
+            <line x1="18" y1="124" x2="264" y2="124" stroke="#57534E" stroke-width="1.4"/>
+            <polygon points="264,124 258,121 258,127" fill="#57534E"/>
+            <text x="260" y="116" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11" fill="#57534E">x</text>
+
+            <path d="M 56 124 L 56 92 Q 124 20 224 30 L 224 124 Z" fill="url(#mini-m4b-s)"/>
+            <polygon points="56,124 56,92 224,30 224,124" fill="url(#mini-m4b-hatch)" stroke="#D97706" stroke-width="1.6" stroke-dasharray="4 3"/>
+            <path d="M 42 106 Q 124 14 240 34" fill="none" stroke="#0F766E" stroke-width="2.5" stroke-linecap="round"/>
+
+            <circle cx="56" cy="92" r="3.5" fill="#B45309"/>
+            <circle cx="224" cy="30" r="3.5" fill="#B45309"/>
+
+            <text x="142" y="98" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="14" fill="#0F766E">S</text>
+            <text x="56" y="139" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11.5" fill="#44403C">a</text>
+            <text x="224" y="139" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11.5" fill="#44403C">b</text>
+
+            <rect x="26" y="148" width="228" height="22" rx="11" fill="#F0FDFA" stroke="#99F6E4" stroke-width="1"/>
+            <text x="140" y="163" text-anchor="middle" font-family="Heebo, sans-serif" font-weight="700" font-size="11.5" fill="#115E59" style="direction: rtl; unicode-bidi: isolate;">השטח גדול משטח הטרפז</text>
+        </svg>
+    </template>
+
+    <template id="tpl-diagram-method-5">
+        <svg viewBox="0 0 280 176" dir="ltr" class="w-full h-auto" role="img" aria-label="שרטוט לשלב 5: סימן האינטגרל המסוים כהפרש שטחים">
+            <defs>
+                <linearGradient id="mini-m5-s1" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#0D9488" stop-opacity="0.36"/>
+                    <stop offset="100%" stop-color="#0D9488" stop-opacity="0.10"/>
+                </linearGradient>
+                <linearGradient id="mini-m5-s2" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#E11D48" stop-opacity="0.10"/>
+                    <stop offset="100%" stop-color="#E11D48" stop-opacity="0.34"/>
+                </linearGradient>
+            </defs>
+
+            <line x1="18" y1="78" x2="264" y2="78" stroke="#57534E" stroke-width="1.4"/>
+            <polygon points="264,78 258,75 258,81" fill="#57534E"/>
+            <text x="260" y="70" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11" fill="#57534E">x</text>
+
+            <path d="M 42 78 Q 98 14 154 78 Z" fill="url(#mini-m5-s1)"/>
+            <path d="M 154 78 Q 198 118 242 78 Z" fill="url(#mini-m5-s2)"/>
+            <path d="M 30 90 Q 98 6 154 78 Q 198 126 254 66" fill="none" stroke="#1C1917" stroke-width="2.4" stroke-linecap="round"/>
+
+            <circle cx="42" cy="78" r="3" fill="#1C1917"/>
+            <circle cx="154" cy="78" r="3" fill="#1C1917"/>
+            <circle cx="242" cy="78" r="3" fill="#1C1917"/>
+
+            <text x="98" y="60" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="14" fill="#0F766E">+S₁</text>
+            <text x="198" y="99" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="14" fill="#BE123C">−S₂</text>
+
+            <text x="42" y="96" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11" fill="#44403C">a</text>
+            <text x="154" y="96" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11" fill="#44403C">b</text>
+            <text x="242" y="96" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11" fill="#44403C">c</text>
+
+            <rect x="24" y="146" width="232" height="24" rx="12" fill="#FFF1F2" stroke="#FECDD3" stroke-width="1"/>
+            <text x="140" y="162" text-anchor="middle" font-family="Times New Roman, serif" font-style="italic" font-weight="700" font-size="11.5" fill="#9F1239">∫ f(x) dx = S₁ − S₂ &gt; 0  ⇒  S₁ &gt; S₂</text>
+        </svg>
+    </template>
+
+    <script>
+        const initInfographic = () => {
+            try {
+                /* פונקציית עזר בטוחה לשכפול תבנית HTML/SVG אל תוך מכולה */
+                const renderTemplate = (container, templateId) => {
+                    if (!container || !templateId) return;
+                    const tpl = document.getElementById(templateId);
+                    if (!tpl || !tpl.content) return;
+                    container.textContent = '';
+                    container.appendChild(tpl.content.cloneNode(true));
+                };
+
+                /* פונקציית עזר ליצירת תגית מתמטית ללא שרשור מחרוזות HTML */
+                const setMathBadge = (badgeEl, bgClass, formulaText) => {
+                    if (!badgeEl) return;
+                    badgeEl.className = `px-3 py-1 rounded-full ${bgClass} text-white font-extrabold text-sm`;
+                    badgeEl.textContent = '';
+                    const span = document.createElement('span');
+                    span.className = 'math';
+                    span.textContent = formulaText;
+                    badgeEl.appendChild(span);
+                };
+
+                /* =========================================================
+                 * 1. גלילה והדגשה של כרטיס שיטה בעת לחיצה על כפתור קפיצה
+                 * ========================================================= */
+                const scrollToMethodCard = (methodId) => {
+                    if (!methodId) return;
+                    const targetEl = document.getElementById(methodId);
+                    if (!targetEl) return;
+                    targetEl.classList.remove('highlight-card');
+                    void targetEl.offsetWidth;
+                    targetEl.classList.add('highlight-card');
+                    targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                };
+
+                /* =========================================================
+                 * 2. הדפסה / שמירה ל-PDF (תומך גם בחלונית תצוגה מקדימה / iFrame)
+                 * ========================================================= */
+                const btnPrint = document.getElementById('btn-print');
+                if (btnPrint) {
+                    btnPrint.addEventListener('click', () => {
+                        const isInIframe = (() => {
+                            try {
+                                return window.self !== window.top;
+                            } catch (e) {
+                                return true;
+                            }
+                        })();
+
+                        if (!isInIframe) {
+                            window.print();
+                            return;
+                        }
+
+                        /* פתיחת חלון נקי להדפסה / שמירה כ-PDF כאשר הקוד רץ בתוך iFrame */
+                        const printWin = window.open('', '_blank', 'width=1200,height=900');
+                        if (!printWin) {
+                            window.print();
+                            return;
+                        }
+
+                        const docClone = document.documentElement.cloneNode(true);
+                        /* מסירים רק את הסקריפט האפליקטיבי הראשי; שומרים את Tailwind CSS ואת הקונפיגורציה שלו לצבעים מלאים ב-PDF */
+                        docClone.querySelectorAll('script').forEach((s) => {
+                            const src = s.getAttribute('src') || '';
+                            const text = s.textContent || '';
+                            const isTailwind = src.includes('tailwindcss.com') || text.includes('tailwind.config');
+                            if (!isTailwind) {
+                                s.remove();
+                            }
+                        });
+
+                        printWin.document.open();
+                        printWin.document.write('<!DOCTYPE html>\n' + docClone.outerHTML);
+                        printWin.document.close();
+
+                        printWin.onload = () => {
+                            setTimeout(() => {
+                                printWin.focus();
+                                printWin.print();
+                            }, 900);
+                        };
+                    });
+                }
+
+                /* =========================================================
+                 * 3. אלגוריתם 5 השלבים + מלבן הצעת ניסוח לבגרות
+                 * ========================================================= */
+                const flowNodes = document.querySelectorAll('.flow-node');
+                const phraseStepBadge = document.getElementById('phrase-step-badge');
+                const phrasePlaceholder = document.getElementById('phrase-placeholder');
+                const phraseContent = document.getElementById('phrase-content');
+                const phraseContentSplit2 = document.getElementById('phrase-content-split-2');
+                const phraseContentSplit3 = document.getElementById('phrase-content-split-3');
+                const phraseContentSplit4 = document.getElementById('phrase-content-split-4');
+                const phraseDiagramTitle = document.getElementById('phrase-diagram-title');
+                const phraseDiagram = document.getElementById('phrase-diagram');
+                const phraseText = document.getElementById('phrase-text');
+                const btnJumpMethod = document.getElementById('btn-jump-method');
+                const jumpM2Buttons = document.querySelectorAll('.btn-jump-m2');
+                const jumpM3Buttons = document.querySelectorAll('.btn-jump-m3');
+                const jumpM4Buttons = document.querySelectorAll('.btn-jump-m4');
+
+                let currentTargetMethodId = 'method-1';
+
+                const stepMeta = {
+                    'method-1': {
+                        badge: 'שלב 1 · שיטה 1',
+                        title: 'המשפט היסודי: השטח תחת גרף הנגזרת',
+                        diagramTpl: 'tpl-diagram-method-1'
+                    },
+                    'method-2': {
+                        badge: 'שלב 2 · שיטה 2',
+                        diagram2a: 'tpl-diagram-method-3',
+                        diagram2b: 'tpl-diagram-step2-odd'
+                    },
+                    'method-3': {
+                        badge: 'שלב 3 · שיטה 3',
+                        diagram3a: 'tpl-diagram-method-2',
+                        diagram3b: 'tpl-diagram-step3-mono'
+                    },
+                    'method-4': {
+                        badge: 'שלב 4 · שיטה 4',
+                        diagram4a: 'tpl-diagram-method-4',
+                        diagram4b: 'tpl-diagram-step4-down'
+                    },
+                    'method-5': {
+                        badge: 'שלב 5 · שיטה 5',
+                        title: 'סימן האינטגרל המסוים כהפרש שטחים',
+                        diagramTpl: 'tpl-diagram-method-5'
+                    }
+                };
+
+                const hideAllPhrasePanels = () => {
+                    if (phrasePlaceholder) phrasePlaceholder.classList.add('hidden');
+                    if (phraseContent) {
+                        phraseContent.classList.add('hidden');
+                        phraseContent.classList.remove('flex');
+                    }
+                    [phraseContentSplit2, phraseContentSplit3, phraseContentSplit4].forEach((panel) => {
+                        if (panel) {
+                            panel.classList.add('hidden');
+                            panel.classList.remove('grid');
+                        }
+                    });
+                };
+
+                flowNodes.forEach((node) => {
+                    node.addEventListener('click', () => {
+                        const targetId = node.getAttribute('data-target');
+                        const splitKey = node.getAttribute('data-split');
+                        const phraseTpl = node.getAttribute('data-phrase-tpl');
+                        const meta = stepMeta[targetId];
+                        if (!meta) return;
+
+                        currentTargetMethodId = targetId;
+
+                        flowNodes.forEach((n) => n.classList.remove('ring-2', 'ring-offset-2', 'ring-stone-800'));
+                        node.classList.add('ring-2', 'ring-offset-2', 'ring-stone-800');
+
+                        if (phraseStepBadge) {
+                            phraseStepBadge.textContent = meta.badge;
+                            phraseStepBadge.classList.remove('hidden');
+                        }
+
+                        hideAllPhrasePanels();
+
+                        if (splitKey === 'step2' && phraseContentSplit2) {
+                            phraseContentSplit2.classList.remove('hidden');
+                            phraseContentSplit2.classList.add('grid');
+                            renderTemplate(document.getElementById('phrase-diagram-2a'), meta.diagram2a);
+                            renderTemplate(document.getElementById('phrase-diagram-2b'), meta.diagram2b);
+                        } else if (splitKey === 'step3' && phraseContentSplit3) {
+                            phraseContentSplit3.classList.remove('hidden');
+                            phraseContentSplit3.classList.add('grid');
+                            renderTemplate(document.getElementById('phrase-diagram-3a'), meta.diagram3a);
+                            renderTemplate(document.getElementById('phrase-diagram-3b'), meta.diagram3b);
+                        } else if (splitKey === 'step4' && phraseContentSplit4) {
+                            phraseContentSplit4.classList.remove('hidden');
+                            phraseContentSplit4.classList.add('grid');
+                            renderTemplate(document.getElementById('phrase-diagram-4a'), meta.diagram4a);
+                            renderTemplate(document.getElementById('phrase-diagram-4b'), meta.diagram4b);
+                        } else if (phraseContent) {
+                            phraseContent.classList.remove('hidden');
+                            phraseContent.classList.add('flex');
+                            if (phraseDiagramTitle) phraseDiagramTitle.textContent = meta.title || '';
+                            renderTemplate(phraseDiagram, meta.diagramTpl);
+                            renderTemplate(phraseText, phraseTpl);
+                        }
+                    });
+                });
+
+                if (btnJumpMethod) {
+                    btnJumpMethod.addEventListener('click', () => scrollToMethodCard(currentTargetMethodId));
+                }
+
+                jumpM2Buttons.forEach((btn) => {
+                    btn.addEventListener('click', () => scrollToMethodCard('method-2'));
+                });
+
+                /* =========================================================
+                 * 4. אינטראקטיביות שיטה 2 (2א׳ סימטריה + 2ב׳ אי-זוגית)
+                 * ========================================================= */
+                const m2aSlider = document.getElementById('m2a-slider');
+                const m2aClip1 = document.getElementById('m2a-clip-rect-1');
+                const m2aClip2 = document.getElementById('m2a-clip-rect-2');
+                const m2aLineL = document.getElementById('m2a-line-left');
+                const m2aLineR = document.getElementById('m2a-line-right');
+                const m2aLabelS1 = document.getElementById('m2a-label-s1');
+                const m2aLabelS2 = document.getElementById('m2a-label-s2');
+                const m2aTickL = document.getElementById('m2a-tick-left');
+                const m2aTickR = document.getElementById('m2a-tick-right');
+
+                const updateMethod2a = () => {
+                    if (!m2aSlider) return;
+                    const a = Number(m2aSlider.value);
+                    const leftX = 190 - a;
+                    const rightX = 190 + a;
+                    const t = Math.min(1, a / 142);
+                    const topY = 42 + 80 * (t * t);
+
+                    if (m2aClip1) {
+                        m2aClip1.setAttribute('x', leftX.toFixed(1));
+                        m2aClip1.setAttribute('width', a.toFixed(1));
+                    }
+                    if (m2aClip2) {
+                        m2aClip2.setAttribute('x', '190');
+                        m2aClip2.setAttribute('width', a.toFixed(1));
+                    }
+                    if (m2aLineL) {
+                        m2aLineL.setAttribute('x1', leftX.toFixed(1));
+                        m2aLineL.setAttribute('x2', leftX.toFixed(1));
+                        m2aLineL.setAttribute('y1', topY.toFixed(1));
+                    }
+                    if (m2aLineR) {
+                        m2aLineR.setAttribute('x1', rightX.toFixed(1));
+                        m2aLineR.setAttribute('x2', rightX.toFixed(1));
+                        m2aLineR.setAttribute('y1', topY.toFixed(1));
+                    }
+                    if (m2aLabelS1) m2aLabelS1.setAttribute('x', (190 - a * 0.45).toFixed(1));
+                    if (m2aLabelS2) m2aLabelS2.setAttribute('x', (190 + a * 0.45).toFixed(1));
+                    if (m2aTickL) m2aTickL.setAttribute('x', leftX.toFixed(1));
+                    if (m2aTickR) m2aTickR.setAttribute('x', rightX.toFixed(1));
+                };
+
+                if (m2aSlider) {
+                    m2aSlider.addEventListener('input', updateMethod2a);
+                    updateMethod2a();
+                }
+
+                const m2bSlider = document.getElementById('m2b-slider');
+                const m2bClip1 = document.getElementById('m2b-clip-rect-1');
+                const m2bClip2 = document.getElementById('m2b-clip-rect-2');
+                const m2bLineL = document.getElementById('m2b-line-left');
+                const m2bLineR = document.getElementById('m2b-line-right');
+                const m2bLabelS1 = document.getElementById('m2b-label-s1');
+                const m2bLabelS2 = document.getElementById('m2b-label-s2');
+                const m2bTickL = document.getElementById('m2b-tick-left');
+                const m2bTickR = document.getElementById('m2b-tick-right');
+
+                const updateMethod2b = () => {
+                    if (!m2bSlider) return;
+                    const a = Number(m2bSlider.value);
+                    const leftX = 190 - a;
+                    const rightX = 190 + a;
+                    const ratio = Math.min(1, a / 144);
+                    const dy = 62 * (1 - (1 - ratio) * (1 - ratio));
+
+                    if (m2bClip1) {
+                        m2bClip1.setAttribute('x', leftX.toFixed(1));
+                        m2bClip1.setAttribute('width', a.toFixed(1));
+                    }
+                    if (m2bClip2) {
+                        m2bClip2.setAttribute('x', '190');
+                        m2bClip2.setAttribute('width', a.toFixed(1));
+                    }
+                    if (m2bLineL) {
+                        m2bLineL.setAttribute('x1', leftX.toFixed(1));
+                        m2bLineL.setAttribute('x2', leftX.toFixed(1));
+                        m2bLineL.setAttribute('y2', (92 + dy).toFixed(1));
+                    }
+                    if (m2bLineR) {
+                        m2bLineR.setAttribute('x1', rightX.toFixed(1));
+                        m2bLineR.setAttribute('x2', rightX.toFixed(1));
+                        m2bLineR.setAttribute('y1', (92 - dy).toFixed(1));
+                    }
+                    if (m2bLabelS1) m2bLabelS1.setAttribute('x', (190 - a * 0.52).toFixed(1));
+                    if (m2bLabelS2) m2bLabelS2.setAttribute('x', (190 + a * 0.52).toFixed(1));
+                    if (m2bTickL) m2bTickL.setAttribute('x', leftX.toFixed(1));
+                    if (m2bTickR) m2bTickR.setAttribute('x', rightX.toFixed(1));
+                };
+
+                if (m2bSlider) {
+                    m2bSlider.addEventListener('input', updateMethod2b);
+                    updateMethod2b();
+                }
+
+                /* =========================================================
+                 * 4ב. אינטראקטיביות שיטה 3 (3א׳ הפרש פונקציות + 3ב׳ עולה/יורדת)
+                 * ========================================================= */
+                const m3PanelAbove = document.getElementById('m3-panel-above');
+                const m3PanelMono = document.getElementById('m3-panel-mono');
+                const m3aSlider = document.getElementById('m3a-slider');
+                const m3aFArea = document.getElementById('m3a-f-area');
+                const m3aFCurve = document.getElementById('m3a-f-curve');
+                const m3aBoundL = document.getElementById('m3a-bound-l');
+                const m3aBoundR = document.getElementById('m3a-bound-r');
+                const m3aFLabel = document.getElementById('m3a-f-label');
+
+                const updateMethod3a = () => {
+                    if (!m3aSlider) return;
+                    const ySide = Number(m3aSlider.value);
+                    const yPeak = Math.max(12, ySide - 26);
+                    if (m3aFArea) {
+                        m3aFArea.setAttribute('d', `M 76 150 L 76 ${ySide} Q 190 ${yPeak} 304 ${ySide + 4} L 304 150 Z`);
+                    }
+                    if (m3aFCurve) {
+                        m3aFCurve.setAttribute('d', `M 48 ${ySide + 8} Q 190 ${yPeak - 4} 332 ${ySide + 12}`);
+                    }
+                    if (m3aBoundL) m3aBoundL.setAttribute('y1', String(ySide));
+                    if (m3aBoundR) m3aBoundR.setAttribute('y1', String(ySide + 4));
+                    if (m3aFLabel) m3aFLabel.setAttribute('y', String(Math.max(16, yPeak - 2)));
+                };
+
+                if (m3aSlider) {
+                    m3aSlider.addEventListener('input', updateMethod3a);
+                    updateMethod3a();
+                }
+
+                const m3bDirBtns = document.querySelectorAll('.m3b-dir-btn');
+                const m3bCSlider = document.getElementById('m3b-c-slider');
+                const m3bClipRect2 = document.getElementById('m3b-clip-rect-2');
+                const m3bBadge = document.getElementById('m3b-badge');
+                const m3bS1Area = document.getElementById('m3b-s1-area');
+                const m3bS2Area = document.getElementById('m3b-s2-area');
+                const m3bCurve = document.getElementById('m3b-curve');
+                const m3bL1 = document.getElementById('m3b-l1');
+                const m3bL2 = document.getElementById('m3b-l2');
+                const m3bL3 = document.getElementById('m3b-l3');
+                const m3bL4 = document.getElementById('m3b-l4');
+                const m3bS1Text = document.getElementById('m3b-s1-text');
+                const m3bS2Text = document.getElementById('m3b-s2-text');
+                const m3bTickC = document.getElementById('m3b-tick-c');
+                const m3bTickD = document.getElementById('m3b-tick-d');
+
+                let m3bCurrentDir = 'inc';
+
+                /* חישוב גובה y על עקומת בזייה ריבועית עבור x נתון */
+                const getM3bY = (x, isInc) => {
+                    const p0x = 44, p1x = 186, p2x = 326;
+                    const p0y = isInc ? 134 : 24;
+                    const p1y = 106;
+                    const p2y = isInc ? 24 : 134;
+                    let t = (x - p0x) / (p2x - p0x);
+                    for (let i = 0; i < 6; i++) {
+                        const bx = (1 - t) * (1 - t) * p0x + 2 * (1 - t) * t * p1x + t * t * p2x;
+                        const dbx = 2 * (1 - t) * (p1x - p0x) + 2 * t * (p2x - p1x);
+                        if (Math.abs(dbx) > 1e-4) t -= (bx - x) / dbx;
+                    }
+                    t = Math.max(0, Math.min(1, t));
+                    return (1 - t) * (1 - t) * p0y + 2 * (1 - t) * t * p1y + t * t * p2y;
+                };
+
+                const updateMethod3b = () => {
+                    const isInc = m3bCurrentDir === 'inc';
+                    const cx = m3bCSlider ? Number(m3bCSlider.value) : 206;
+                    const dx = cx + 84;
+                    const midX = cx + 42;
+
+                    if (isInc) {
+                        setMathBadge(m3bBadge, 'bg-terracotta-700', 'S₂ > S₁');
+                        if (m3bS1Area) m3bS1Area.setAttribute('d', 'M 44 134 Q 186 106 326 24 L 326 150 L 44 150 Z');
+                        if (m3bS2Area) m3bS2Area.setAttribute('d', 'M 44 134 Q 186 106 326 24 L 326 150 L 44 150 Z');
+                        if (m3bCurve) m3bCurve.setAttribute('d', 'M 44 134 Q 186 106 326 24');
+                    } else {
+                        setMathBadge(m3bBadge, 'bg-tealmath-700', 'S₂ < S₁');
+                        if (m3bS1Area) m3bS1Area.setAttribute('d', 'M 44 24 Q 186 106 326 134 L 326 150 L 44 150 Z');
+                        if (m3bS2Area) m3bS2Area.setAttribute('d', 'M 44 24 Q 186 106 326 134 L 326 150 L 44 150 Z');
+                        if (m3bCurve) m3bCurve.setAttribute('d', 'M 44 24 Q 186 106 326 134');
+                    }
+
+                    if (m3bClipRect2) m3bClipRect2.setAttribute('x', String(cx));
+                    if (m3bL1) m3bL1.setAttribute('y1', getM3bY(72, isInc).toFixed(1));
+                    if (m3bL2) m3bL2.setAttribute('y1', getM3bY(156, isInc).toFixed(1));
+                    if (m3bL3) {
+                        m3bL3.setAttribute('x1', String(cx));
+                        m3bL3.setAttribute('x2', String(cx));
+                        m3bL3.setAttribute('y1', getM3bY(cx, isInc).toFixed(1));
+                    }
+                    if (m3bL4) {
+                        m3bL4.setAttribute('x1', String(dx));
+                        m3bL4.setAttribute('x2', String(dx));
+                        m3bL4.setAttribute('y1', getM3bY(dx, isInc).toFixed(1));
+                    }
+                    if (m3bTickC) m3bTickC.setAttribute('x', String(cx));
+                    if (m3bTickD) m3bTickD.setAttribute('x', String(dx));
+
+                    if (m3bS1Text) m3bS1Text.setAttribute('y', isInc ? '136' : '114');
+                    if (m3bS2Text) {
+                        const midY = getM3bY(midX, isInc);
+                        m3bS2Text.setAttribute('x', String(midX));
+                        m3bS2Text.setAttribute('y', String(Math.min(140, Math.round((midY + 150) / 2) + 8)));
+                    }
+                };
+
+                m3bDirBtns.forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        m3bCurrentDir = btn.getAttribute('data-m3b-dir') || 'inc';
+                        m3bDirBtns.forEach((b) => {
+                            const active = b === btn;
+                            b.className = `m3b-dir-btn px-2.5 py-1 rounded-md text-xs font-bold transition ${active ? 'bg-terracotta-700 text-white shadow-sm' : 'text-stone-600'}`;
+                        });
+                        updateMethod3b();
+                    });
+                });
+
+                if (m3bCSlider) {
+                    m3bCSlider.addEventListener('input', updateMethod3b);
+                    updateMethod3b();
+                }
+
+                /* כפתורי קפיצה של מקרה 3א׳ ו-3ב׳: מציגים את המקרה המבוקש וגוללים לשיטה 3 */
+                jumpM3Buttons.forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const tabKey = btn.getAttribute('data-jump-m3-tab');
+                        if (m3PanelAbove && m3PanelMono) {
+                            if (tabKey === 'above') {
+                                m3PanelAbove.classList.remove('hidden');
+                                m3PanelMono.classList.add('hidden');
+                            } else if (tabKey === 'mono') {
+                                m3PanelMono.classList.remove('hidden');
+                                m3PanelAbove.classList.add('hidden');
+                            } else {
+                                m3PanelAbove.classList.remove('hidden');
+                                m3PanelMono.classList.remove('hidden');
+                            }
+                        }
+                        requestAnimationFrame(() => scrollToMethodCard('method-3'));
+                    });
+                });
+
+                /* =========================================================
+                 * 5. סימולטור שיטה 1 (המשפט היסודי של החדו"א)
+                 * ========================================================= */
+                const fcSlider = document.getElementById('fc-slider');
+                const simResultBadge = document.getElementById('sim-result-badge');
+                const simExplanation = document.getElementById('sim-explanation');
+                const simS2Path = document.getElementById('sim-s2-path');
+                const simFprimeCurve = document.getElementById('sim-fprime-curve');
+                const simS2Label = document.getElementById('sim-s2-label');
+                const simFxCurve = document.getElementById('sim-fx-curve');
+                const simFcDot = document.getElementById('sim-fc-dot');
+                const simFcLabel = document.getElementById('sim-fc-label');
+
+                const updateMethod1Sim = () => {
+                    if (!fcSlider) return;
+                    const val = Number(fcSlider.value);
+                    const fcY = 252 - (val - 50) * 0.85;
+                    const depth = 22 + ((85 - val) / 70) * 34;
+
+                    if (simS2Path) {
+                        simS2Path.setAttribute('d', `M 310 84 Q 390 ${(84 + depth).toFixed(1)} 470 84 Z`);
+                    }
+                    if (simFprimeCurve) {
+                        simFprimeCurve.setAttribute('d', `M 96 100 Q 215 4 310 84 Q 390 ${(90 + depth).toFixed(1)} 492 70`);
+                    }
+                    if (simS2Label) {
+                        simS2Label.setAttribute('y', (84 + depth * 0.48 + 6).toFixed(1));
+                    }
+                    if (simFxCurve) {
+                        simFxCurve.setAttribute(
+                            'd',
+                            `M 96 258 C 110 256, 114 252, 120 252 C 195 252, 240 184, 310 184 C 375 184, 415 ${fcY.toFixed(1)}, 470 ${fcY.toFixed(1)} C 482 ${fcY.toFixed(1)}, 492 ${(fcY - 4).toFixed(1)}, 502 ${(fcY - 10).toFixed(1)}`
+                        );
+                    }
+                    if (simFcDot) simFcDot.setAttribute('cy', fcY.toFixed(1));
+                    if (simFcLabel) simFcLabel.setAttribute('y', (fcY + 4).toFixed(1));
+
+                    if (Math.abs(val - 50) <= 2) {
+                        setMathBadge(simResultBadge, 'bg-indigomath-700', 'S₁ = S₂');
+                        renderTemplate(simExplanation, 'tpl-sim-eq');
+                    } else if (val > 52) {
+                        setMathBadge(simResultBadge, 'bg-terracotta-700', 'S₁ > S₂');
+                        renderTemplate(simExplanation, 'tpl-sim-gt');
+                    } else {
+                        setMathBadge(simResultBadge, 'bg-tealmath-700', 'S₁ < S₂');
+                        renderTemplate(simExplanation, 'tpl-sim-lt');
+                    }
+                };
+
+                if (fcSlider) {
+                    fcSlider.addEventListener('input', updateMethod1Sim);
+                    updateMethod1Sim();
+                }
+
+                /* =========================================================
+                 * 6. לשוניות ואינטראקטיביות שיטה 4 (קעורה מעלה / קעורה מטה)
+                 * ========================================================= */
+                const m4TabBtns = document.querySelectorAll('.m4-tab-btn');
+                const m4PanelUp = document.getElementById('m4-panel-up');
+                const m4PanelDown = document.getElementById('m4-panel-down');
+                const m4aSlider = document.getElementById('m4a-slider');
+                const m4aArea = document.getElementById('m4a-area');
+                const m4aCurve = document.getElementById('m4a-curve');
+                const m4aSLabel = document.getElementById('m4a-s-label');
+                const m4bSlider = document.getElementById('m4b-slider');
+                const m4bArea = document.getElementById('m4b-area');
+                const m4bCurve = document.getElementById('m4b-curve');
+                const m4bSLabel = document.getElementById('m4b-s-label');
+
+                const updateMethod4a = () => {
+                    if (!m4aSlider) return;
+                    const ctrlY = Number(m4aSlider.value);
+                    if (m4aArea) m4aArea.setAttribute('d', `M 78 150 L 78 108 Q 210 ${ctrlY} 302 36 L 302 150 Z`);
+                    if (m4aCurve) m4aCurve.setAttribute('d', `M 78 108 Q 210 ${ctrlY} 302 36`);
+                    if (m4aSLabel) m4aSLabel.setAttribute('y', String(Math.min(140, Math.round((ctrlY + 150) / 2))));
+                };
+
+                const updateMethod4b = () => {
+                    if (!m4bSlider) return;
+                    const ctrlY = Number(m4bSlider.value);
+                    if (m4bArea) m4bArea.setAttribute('d', `M 78 150 L 78 108 Q 165 ${ctrlY} 302 36 L 302 150 Z`);
+                    if (m4bCurve) m4bCurve.setAttribute('d', `M 78 108 Q 165 ${ctrlY} 302 36`);
+                    if (m4bSLabel) m4bSLabel.setAttribute('y', String(Math.round((ctrlY + 150) / 2) + 18));
+                };
+
+                if (m4aSlider) {
+                    m4aSlider.addEventListener('input', updateMethod4a);
+                    updateMethod4a();
+                }
+                if (m4bSlider) {
+                    m4bSlider.addEventListener('input', updateMethod4b);
+                    updateMethod4b();
+                }
+
+                const setMethod4FocusTab = (tab) => {
+                    m4TabBtns.forEach((b) => {
+                        const isActive = b.getAttribute('data-m4-tab') === tab;
+                        b.className = `m4-tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition ${isActive ? 'bg-amber-700 text-white shadow-sm' : 'text-stone-600'}`;
+                    });
+                    if (m4PanelUp) {
+                        m4PanelUp.classList.remove('hidden');
+                        m4PanelUp.classList.toggle('ring-2', tab === 'up');
+                        m4PanelUp.classList.toggle('ring-amber-600', tab === 'up');
+                    }
+                    if (m4PanelDown) {
+                        m4PanelDown.classList.remove('hidden');
+                        m4PanelDown.classList.toggle('ring-2', tab === 'down');
+                        m4PanelDown.classList.toggle('ring-tealmath-600', tab === 'down');
+                    }
+                };
+
+                m4TabBtns.forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const tab = btn.getAttribute('data-m4-tab');
+                        setMethod4FocusTab(tab);
+                    });
+                });
+
+                /* כפתורי קפיצה של מקרה 4א׳ ו-4ב׳: מדגישים את המקרה המתאים ואז גוללים לשיטה 4 */
+                jumpM4Buttons.forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const tabKey = btn.getAttribute('data-jump-m4-tab');
+                        setMethod4FocusTab(tabKey);
+                        requestAnimationFrame(() => scrollToMethodCard('method-4'));
+                    });
+                });
+
+                /* =========================================================
+                 * 7. מצבי שיטה 5 + מחוון הזזת נקודת החיתוך b עם ציר x
+                 * ========================================================= */
+                const m5ModeBtns = document.querySelectorAll('.m5-mode-btn');
+                const m5BSlider = document.getElementById('m5-b-slider');
+                const m5ResultBadge = document.getElementById('m5-result-badge');
+                const m5S1Path = document.getElementById('m5-s1-path');
+                const m5S2Path = document.getElementById('m5-s2-path');
+                const m5Curve = document.getElementById('m5-curve');
+                const m5BDot = document.getElementById('m5-b-dot');
+                const m5BLabel = document.getElementById('m5-b-label');
+                const m5S1Text = document.getElementById('m5-s1-text');
+                const m5S2Text = document.getElementById('m5-s2-text');
+                const m5Conclusion = document.getElementById('m5-conclusion');
+                const m5Caption = document.getElementById('m5-caption');
+
+                const updateMethod5ByX = (bx) => {
+                    const ax = 55;
+                    const cx = 325;
+                    const mid1 = (ax + bx) / 2;
+                    const mid2 = (bx + cx) / 2;
+                    const w1 = bx - ax;
+                    const w2 = cx - bx;
+
+                    /* גובה הקשתות מתעדכן באופן טבעי לפי רוחב הקטע */
+                    const h1 = Math.max(28, Math.min(82, w1 * 0.52));
+                    const h2 = Math.max(28, Math.min(82, w2 * 0.52));
+
+                    const peak1Y = 92 - h1;
+                    const peak2Y = 92 + h2;
+
+                    if (m5S1Path) m5S1Path.setAttribute('d', `M ${ax} 92 Q ${mid1.toFixed(1)} ${peak1Y.toFixed(1)} ${bx.toFixed(1)} 92 Z`);
+                    if (m5S2Path) m5S2Path.setAttribute('d', `M ${bx.toFixed(1)} 92 Q ${mid2.toFixed(1)} ${peak2Y.toFixed(1)} ${cx} 92 Z`);
+                    if (m5Curve) {
+                        m5Curve.setAttribute(
+                            'd',
+                            `M 42 104 Q ${mid1.toFixed(1)} ${(peak1Y - 6).toFixed(1)} ${bx.toFixed(1)} 92 Q ${mid2.toFixed(1)} ${(peak2Y + 6).toFixed(1)} 338 80`
+                        );
+                    }
+                    if (m5BDot) m5BDot.setAttribute('cx', bx.toFixed(1));
+                    if (m5BLabel) m5BLabel.setAttribute('x', bx.toFixed(1));
+                    if (m5S1Text) {
+                        m5S1Text.setAttribute('x', mid1.toFixed(1));
+                        m5S1Text.setAttribute('y', (92 - h1 * 0.28).toFixed(1));
+                    }
+                    if (m5S2Text) {
+                        m5S2Text.setAttribute('x', mid2.toFixed(1));
+                        m5S2Text.setAttribute('y', (92 + h2 * 0.42 + 4).toFixed(1));
+                    }
+
+                    let activeMode = 'zero';
+                    if (Math.abs(bx - 190) <= 3) {
+                        activeMode = 'zero';
+                        setMathBadge(m5ResultBadge, 'bg-indigomath-700', 'S₁ = S₂');
+                        if (m5Conclusion) m5Conclusion.textContent = 'S₁ − S₂ = 0  ⇒  S₁ = S₂';
+                        renderTemplate(m5Caption, 'tpl-m5-zero');
+                    } else if (bx > 193) {
+                        activeMode = 'pos';
+                        setMathBadge(m5ResultBadge, 'bg-tealmath-700', 'S₁ > S₂');
+                        if (m5Conclusion) m5Conclusion.textContent = 'S₁ − S₂ > 0  ⇒  S₁ > S₂';
+                        renderTemplate(m5Caption, 'tpl-m5-pos');
+                    } else {
+                        activeMode = 'neg';
+                        setMathBadge(m5ResultBadge, 'bg-rosemath-700', 'S₁ < S₂');
+                        if (m5Conclusion) m5Conclusion.textContent = 'S₁ − S₂ < 0  ⇒  S₁ < S₂';
+                        renderTemplate(m5Caption, 'tpl-m5-neg');
+                    }
+
+                    m5ModeBtns.forEach((b) => {
+                        const isActive = b.getAttribute('data-m5-mode') === activeMode;
+                        b.className = `m5-mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition ${isActive ? 'bg-rosemath-700 text-white shadow-sm' : 'text-stone-600'}`;
+                    });
+                };
+
+                const m5PresetX = {
+                    pos: 205,
+                    zero: 190,
+                    neg: 168
+                };
+
+                if (m5BSlider) {
+                    m5BSlider.addEventListener('input', () => {
+                        updateMethod5ByX(Number(m5BSlider.value));
+                    });
+                    updateMethod5ByX(Number(m5BSlider.value));
+                }
+
+                m5ModeBtns.forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const mode = btn.getAttribute('data-m5-mode');
+                        const targetBx = m5PresetX[mode];
+                        if (typeof targetBx !== 'number') return;
+                        if (m5BSlider) m5BSlider.value = String(targetBx);
+                        updateMethod5ByX(targetBx);
+                    });
+                });
+            } catch (err) {
+                console.error('שגיאה באתחול האינפוגרפיקה:', err);
+            }
+        };
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initInfographic);
+        } else {
+            initInfographic();
+        }
+    </script>
+</body>
+</html>
